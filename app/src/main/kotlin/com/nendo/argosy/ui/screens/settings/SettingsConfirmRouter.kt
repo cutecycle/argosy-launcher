@@ -926,6 +926,10 @@ private fun routeInterfaceConfirm(vm: SettingsViewModel, state: SettingsUiState)
             vm.requestEnumPicker(InterfaceItem.ScreenOrientation.key)
             return InputResult.handled(SoundType.OPEN_MODAL)
         }
+        InterfaceItem.LauncherFrameRate -> {
+            vm.requestEnumPicker(InterfaceItem.LauncherFrameRate.key)
+            return InputResult.handled(SoundType.OPEN_MODAL)
+        }
         InterfaceItem.NoticeCorner -> {
             vm.requestEnumPicker(InterfaceItem.NoticeCorner.key)
             return InputResult.handled(SoundType.OPEN_MODAL)

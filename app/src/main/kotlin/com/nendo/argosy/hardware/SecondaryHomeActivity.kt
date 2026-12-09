@@ -23,7 +23,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontFamily
+import com.nendo.argosy.data.preferences.LauncherFrameRate
 import com.nendo.argosy.ui.theme.CustomFontFamilies
+import com.nendo.argosy.util.followLauncherFrameRate
+import com.nendo.argosy.util.reapplyFrameRateVote
 import com.nendo.argosy.ui.theme.CustomFontLoader
 import com.nendo.argosy.ui.theme.ThemeState
 import com.nendo.argosy.ui.theme.toThemeState
@@ -294,6 +297,8 @@ class SecondaryHomeActivity :
         if (releaseUnsupportedDisplay()) return
         applyDockedOrientation()
         systemBars.apply()
+        // A stopped window comes back with its frame-rate vote cleared.
+        reapplyFrameRateVote(launcherFrameRate)
         if (!::dsm.isInitialized) return
         dsm.notifyUserActivity("companionResume")
         syncFromSessionStore()
@@ -754,6 +759,8 @@ class SecondaryHomeActivity :
 
     private val fontFamilyCache = mutableMapOf<String, FontFamily>()
 
+    private var launcherFrameRate = LauncherFrameRate.HIGH
+
     private suspend fun resolveCustomFonts(displayPath: String?, bodyPath: String?): CustomFontFamilies =
         withContext(Dispatchers.IO) {
             CustomFontFamilies(
@@ -790,6 +797,9 @@ class SecondaryHomeActivity :
         if (!isShowcaseRole) dsm.clearMediaInfoRequest()
         dsm.registerCompanionHost(hostDisplayId(), this)
         systemBars.follow(lifecycleScope, dsm.preferencesRepository.userPreferences)
+        followLauncherFrameRate(lifecycleScope, dsm.preferencesRepository.launcherFrameRate) {
+            launcherFrameRate = it
+        }
         lifecycleScope.launch { dsm.companionAchievements.collect { companionAchievements = it } }
         pointerGuard.follow(
             com.nendo.argosy.core.input.controllerTouchpadGuarding(dsm.playSessionTracker, dsm.preferencesRepository)

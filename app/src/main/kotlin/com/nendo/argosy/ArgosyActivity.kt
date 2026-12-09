@@ -58,6 +58,9 @@ import com.nendo.argosy.util.DesktopMode
 import com.nendo.argosy.util.DisplayAffinityHelper
 import com.nendo.argosy.util.Logger
 import com.nendo.argosy.util.LauncherSystemBars
+import com.nendo.argosy.data.preferences.LauncherFrameRate
+import com.nendo.argosy.util.followLauncherFrameRate
+import com.nendo.argosy.util.reapplyFrameRateVote
 import com.nendo.argosy.util.followScreenOrientation
 import com.nendo.argosy.util.installImmersiveMode
 import dagger.hilt.android.AndroidEntryPoint
@@ -136,6 +139,8 @@ class ArgosyActivity : ComponentActivity() {
     @Inject lateinit var steamLibraryRepair: com.nendo.argosy.data.steam.SteamLibraryRepair
     @Inject lateinit var jellyfinConnectionManager: com.nendo.argosy.data.remote.jellyfin.JellyfinConnectionManager
     @Inject lateinit var preferencesRepository: UserPreferencesRepository
+
+    private var launcherFrameRate = LauncherFrameRate.HIGH
     @Inject lateinit var syncPreferencesRepository: com.nendo.argosy.data.preferences.SyncPreferencesRepository
     @Inject lateinit var displayPreferencesRepository: com.nendo.argosy.data.preferences.DisplayPreferencesRepository
     @Inject lateinit var homeTileRepository: com.nendo.argosy.data.repository.HomeTileRepository
@@ -272,6 +277,9 @@ class ArgosyActivity : ComponentActivity() {
         installImmersiveMode { systemBars.visibility }
         systemBars.follow(activityScope, preferencesRepository.userPreferences)
         followScreenOrientation(activityScope, preferencesRepository.userPreferences)
+        followLauncherFrameRate(activityScope, preferencesRepository.launcherFrameRate) {
+            launcherFrameRate = it
+        }
         keepAwakeWhileUserActive()
         dimWhileMediaIdle()
 
@@ -469,6 +477,8 @@ class ArgosyActivity : ComponentActivity() {
         savedPadSeatsPublisher.onLauncherResumed()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) pointerGuard.onInFrontChanged(true)
         systemBars.apply()
+        // A stopped window comes back with its frame-rate vote cleared.
+        reapplyFrameRateVote(launcherFrameRate)
         if (::dualScreenManager.isInitialized) {
             dualScreenManager.notifyUserActivity("mainResume")
         }

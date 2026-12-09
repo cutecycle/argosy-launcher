@@ -40,6 +40,7 @@ import com.nendo.argosy.data.preferences.PlatformIndicatorStyle
 import com.nendo.argosy.data.preferences.SystemIconPadding
 import com.nendo.argosy.data.preferences.SystemIconPosition
 import com.nendo.argosy.data.preferences.NoticeCorner
+import com.nendo.argosy.data.preferences.LauncherFrameRate
 import com.nendo.argosy.data.preferences.ScreenOrientationMode
 import com.nendo.argosy.data.preferences.ThemeMode
 import com.nendo.argosy.data.preferences.AmbientLedColorMode
@@ -591,6 +592,17 @@ class DisplaySettingsDelegate @Inject constructor(
         val modes = ScreenOrientationMode.entries
         val next = modes[(modes.indexOf(_state.value.screenOrientation) + direction).mod(modes.size)]
         setScreenOrientation(scope, next)
+    }
+
+    fun setLauncherFrameRate(scope: CoroutineScope, mode: LauncherFrameRate) {
+        _state.update { it.copy(launcherFrameRate = mode) }
+        scope.launch { preferencesRepository.setLauncherFrameRate(mode) }
+    }
+
+    fun cycleLauncherFrameRate(scope: CoroutineScope, direction: Int) {
+        val modes = LauncherFrameRate.entries
+        val next = modes[(modes.indexOf(_state.value.launcherFrameRate) + direction).mod(modes.size)]
+        setLauncherFrameRate(scope, next)
     }
 
     fun setQuickPanelInEmulators(scope: CoroutineScope, enabled: Boolean, serviceEnabled: Boolean) {

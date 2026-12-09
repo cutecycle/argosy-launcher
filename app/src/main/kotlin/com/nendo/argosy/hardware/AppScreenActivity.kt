@@ -24,7 +24,10 @@ import com.nendo.argosy.DualScreenManager
 import com.nendo.argosy.DualScreenManagerHolder
 import com.nendo.argosy.ui.dualscreen.PresentationSlot
 import com.nendo.argosy.ui.dualscreen.PresentationSlotContent
+import com.nendo.argosy.data.preferences.LauncherFrameRate
 import com.nendo.argosy.ui.theme.CustomFontFamilies
+import com.nendo.argosy.util.followLauncherFrameRate
+import com.nendo.argosy.util.reapplyFrameRateVote
 import com.nendo.argosy.ui.theme.ThemeState
 import com.nendo.argosy.ui.theme.toThemeState
 import com.nendo.argosy.util.LauncherSystemBars
@@ -43,6 +46,8 @@ class AppScreenActivity : ComponentActivity(), DualScreenManager.AppScreenHost {
         runOnUiThread { finish() }
     }
 
+    private var launcherFrameRate = LauncherFrameRate.HIGH
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val dsm = DualScreenManagerHolder.instance
@@ -57,6 +62,9 @@ class AppScreenActivity : ComponentActivity(), DualScreenManager.AppScreenHost {
         }
         dsm.registerAppScreenHost(hostDisplayId, this)
         systemBars.follow(lifecycleScope, dsm.preferencesRepository.userPreferences)
+        followLauncherFrameRate(lifecycleScope, dsm.preferencesRepository.launcherFrameRate) {
+            launcherFrameRate = it
+        }
 
         setContent {
             val themeState = remember { mutableStateOf(ThemeState()) }
@@ -94,6 +102,8 @@ class AppScreenActivity : ComponentActivity(), DualScreenManager.AppScreenHost {
     override fun onResume() {
         super.onResume()
         systemBars.apply()
+        // A stopped window comes back with its frame-rate vote cleared.
+        reapplyFrameRateVote(launcherFrameRate)
         val dsm = DualScreenManagerHolder.instance ?: return
         if (!dsm.holdsAppScreen(hostDisplayId)) {
             finish()

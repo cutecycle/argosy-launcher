@@ -403,6 +403,16 @@ class UserPreferencesRepository @Inject constructor(
     suspend fun setHideSystemNavigationBar(hide: Boolean) = displayPrefs.setHideSystemNavigationBar(hide)
     suspend fun setHideSystemStatusBar(hide: Boolean) = displayPrefs.setHideSystemStatusBar(hide)
     suspend fun setScreenOrientation(mode: ScreenOrientationMode) = displayPrefs.setScreenOrientation(mode)
+    suspend fun setLauncherFrameRate(mode: LauncherFrameRate) = displayPrefs.setLauncherFrameRate(mode)
+
+    /**
+     * The launcher's frame-rate vote. It is read off the display preferences rather than carried on
+     * [UserPreferences]: that class is at the register limit for its default-argument constructor,
+     * and one more field pushes the generated call past what the verifier accepts.
+     */
+    val launcherFrameRate: Flow<LauncherFrameRate> = displayPrefs.launcherFrameRate
+
+    suspend fun currentLauncherFrameRate(): LauncherFrameRate = launcherFrameRate.first()
     suspend fun setLockScreenArt(enabled: Boolean) = displayPrefs.setLockScreenArt(enabled)
     suspend fun setIconPack(packageName: String?) = displayPrefs.setIconPack(packageName)
     suspend fun setGripAutoControllers(
@@ -1208,6 +1218,20 @@ enum class ScreenOrientationMode {
     companion object {
         fun fromString(value: String?): ScreenOrientationMode =
             entries.find { it.name == value } ?: AUTO
+    }
+}
+
+/**
+ * What the launcher asks the display to run at. [HIGH] votes for the fastest mode the panel
+ * reports; [DEVICE_DEFAULT] leaves the vote off and lets the display keep its own default, which is
+ * the slower mode on every handheld that has two.
+ */
+enum class LauncherFrameRate {
+    DEVICE_DEFAULT, HIGH;
+
+    companion object {
+        fun fromString(value: String?): LauncherFrameRate =
+            entries.find { it.name == value } ?: HIGH
     }
 }
 

@@ -67,3 +67,34 @@ colour filter is remembered instead of rebuilt per recomposition.
 
 Five scroll-only runs after this: 39.0-41.0% janky, p50 23-25ms, slow-UI-thread 57-60, against a
 baseline of 65.6% and 75.0%, p50 32-34ms, slow-UI-thread 80-84.
+
+## Refresh rate
+
+The launcher never voted for a refresh rate. No `preferredRefreshRate` in the manifest, no
+`setFrameRate` anywhere, so it inherited the display's default mode and ran at 60Hz on a panel that
+does 120. Every number above was measured against a 16.7ms deadline.
+
+`LauncherFrameRate` is a new setting (Interface, default High) that puts the display's fastest
+reported mode into `preferredRefreshRate` on the launcher windows. It is a request, not a mode pin:
+it fills the display's `appRequest` range, so the scheduler can still fall below it when nothing is
+moving. It is reapplied on resume, because a stopped window comes back with the vote cleared.
+
+Verified on the device: `mActiveModeId` moves to the 120Hz mode, `renderFrameRate` reads 120, the
+window carries `preferredRefreshRate=120.00001`, and the app's own Display Info screen reports
+120.0 Hz on both panels.
+
+### What it costs
+
+The app is CPU-bound and cannot fill an 8.3ms budget yet. Scroll-only runs at 120Hz are 44-52%
+janky with p50 27-31ms, against 39-41% and p50 23-25ms at 60Hz. The slow-UI-thread count is
+unchanged at 56-60, so the work per frame is the same; the deadline is simply half as long. The
+jank percentage is therefore not comparable across the two rates, and the remaining work below is
+what closes the gap.
+
+### A note on `UserPreferences`
+
+The frame rate is read off the display preferences rather than carried on `UserPreferences`. That
+class is at the register limit for its generated default-argument constructor: at 245 parameters the
+synthetic constructor needs 257 registers, past the 255 an `invoke-direct/range` can name, and the
+compiler emits an empty register range that the verifier rejects. Adding one more field to it
+crashes the app on launch with a `VerifyError` in `UserPreferencesRepository`.

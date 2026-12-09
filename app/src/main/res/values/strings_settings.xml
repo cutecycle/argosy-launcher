@@ -421,6 +421,10 @@
     <!-- Second line of that row. Says what is hidden and how to bring it back for a moment. -->
     <string name="settings_interface_hide_system_status_bar_subtitle">Hide Android\'s status bar and notification icons. Swipe down from the top to show it</string>
     <string name="settings_interface_screen_orientation_title">Screen orientation</string>
+    <string name="settings_interface_launcher_frame_rate_title">Frame rate</string>
+    <string name="settings_interface_launcher_frame_rate_subtitle">How often the screen redraws. High uses the fastest rate the panel reports and costs battery.</string>
+    <string name="settings_interface_launcher_frame_rate_high">High</string>
+    <string name="settings_interface_launcher_frame_rate_device_default">Device default</string>
     <string name="settings_interface_screen_orientation_subtitle">Keeps Argosy and built-in games in one orientation, whatever the device\'s rotation lock says</string>
     <string name="settings_interface_screen_orientation_auto">Auto</string>
     <string name="settings_interface_screen_orientation_landscape">Landscape</string>

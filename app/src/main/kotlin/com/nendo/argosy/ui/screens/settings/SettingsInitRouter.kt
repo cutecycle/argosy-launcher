@@ -646,6 +646,7 @@ internal fun routeLoadSettings(vm: SettingsViewModel) {
             hideSystemNavigationBar = prefs.hideSystemNavigationBar,
             hideSystemStatusBar = prefs.hideSystemStatusBar,
             screenOrientation = prefs.screenOrientation,
+            launcherFrameRate = vm.preferencesRepository.currentLauncherFrameRate(),
             quickPanelInEmulators = prefs.quickPanelInEmulators,
             lockScreenArt = prefs.lockScreenArt,
             homeAppAvailable = prefs.homeAppAvailable,

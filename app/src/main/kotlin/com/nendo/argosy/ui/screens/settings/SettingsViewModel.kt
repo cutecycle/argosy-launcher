@@ -1292,6 +1292,12 @@ class SettingsViewModel @Inject constructor(
         displayDelegate.setScreenOrientation(viewModelScope, mode)
     fun cycleScreenOrientation(direction: Int = 1) =
         displayDelegate.cycleScreenOrientation(viewModelScope, direction)
+
+    fun setLauncherFrameRate(mode: com.nendo.argosy.data.preferences.LauncherFrameRate) =
+        displayDelegate.setLauncherFrameRate(viewModelScope, mode)
+
+    fun cycleLauncherFrameRate(direction: Int = 1) =
+        displayDelegate.cycleLauncherFrameRate(viewModelScope, direction)
     fun setQuickPanelInEmulators(enabled: Boolean) {
         permissionsDelegate.refreshPermissions()
         displayDelegate.setQuickPanelInEmulators(

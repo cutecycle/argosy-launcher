@@ -50,6 +50,7 @@ data class DisplayPreferences(
     val displayFontName: String? = null,
     val bodyFontPath: String? = null,
     val bodyFontName: String? = null,
+    val launcherFrameRate: LauncherFrameRate = LauncherFrameRate.HIGH,
     val displayFontScale: Int = 100,
     val bodyFontScale: Int = 100,
     val gridDensity: GridDensity = GridDensity.NORMAL,
@@ -214,6 +215,7 @@ class DisplayPreferencesRepository @Inject constructor(
         val HIDE_SYSTEM_NAVIGATION_BAR = booleanPreferencesKey("hide_system_navigation_bar")
         val HIDE_SYSTEM_STATUS_BAR = booleanPreferencesKey("hide_system_status_bar")
         val SCREEN_ORIENTATION = stringPreferencesKey("screen_orientation")
+        val LAUNCHER_FRAME_RATE = stringPreferencesKey("launcher_frame_rate")
         val LOCK_SCREEN_ART = booleanPreferencesKey("lock_screen_art")
         val LOCK_SCREEN_ART_APPLIED = booleanPreferencesKey("lock_screen_art_applied")
         val LIVE_WALLPAPER_OFFERED = booleanPreferencesKey("live_wallpaper_offered")
@@ -340,6 +342,7 @@ class DisplayPreferencesRepository @Inject constructor(
             hideSystemNavigationBar = prefs[Keys.HIDE_SYSTEM_NAVIGATION_BAR] ?: true,
             hideSystemStatusBar = prefs[Keys.HIDE_SYSTEM_STATUS_BAR] ?: true,
             screenOrientation = ScreenOrientationMode.fromString(prefs[Keys.SCREEN_ORIENTATION]),
+            launcherFrameRate = LauncherFrameRate.fromString(prefs[Keys.LAUNCHER_FRAME_RATE]),
             lockScreenArt = prefs[Keys.LOCK_SCREEN_ART] ?: true,
             homeAppAvailable = prefs[Keys.HOME_APP_AVAILABLE] ?: true,
             iconPack = prefs[Keys.ICON_PACK],
@@ -688,6 +691,13 @@ class DisplayPreferencesRepository @Inject constructor(
     suspend fun setScreenOrientation(mode: ScreenOrientationMode) {
         dataStore.edit { it[Keys.SCREEN_ORIENTATION] = mode.name }
     }
+
+    suspend fun setLauncherFrameRate(mode: LauncherFrameRate) {
+        dataStore.edit { it[Keys.LAUNCHER_FRAME_RATE] = mode.name }
+    }
+
+    val launcherFrameRate: Flow<LauncherFrameRate> =
+        dataStore.data.map { LauncherFrameRate.fromString(it[Keys.LAUNCHER_FRAME_RATE]) }
 
     suspend fun setLockScreenArt(enabled: Boolean) {
         dataStore.edit { it[Keys.LOCK_SCREEN_ART] = enabled }

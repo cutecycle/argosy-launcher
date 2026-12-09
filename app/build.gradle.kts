@@ -284,6 +284,9 @@ dependencies {
     implementation(libs.media3.ui)
     implementation(libs.media3.datasource.okhttp)
 
+    // Baseline profile, installed on first run so the first scroll is not interpreted
+    implementation(libs.androidx.profileinstaller)
+
     // Image loading
     implementation(libs.coil.compose)
     implementation(libs.coil.svg)
