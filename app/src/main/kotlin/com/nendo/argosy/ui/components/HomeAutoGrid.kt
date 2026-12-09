@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +47,9 @@ import androidx.compose.ui.zIndex
 import com.nendo.argosy.domain.model.AutoGridConfig
 import com.nendo.argosy.domain.model.HomeScrollAxis
 import com.nendo.argosy.ui.common.GridDirection
+import com.nendo.argosy.ui.common.coverPathsAt
+import com.nendo.argosy.ui.common.prefetchWindow
+import com.nendo.argosy.ui.common.rememberCoverPrefetcher
 import com.nendo.argosy.ui.common.rememberGameArtAspectRatio
 import com.nendo.argosy.ui.screens.home.GameDownloadIndicator
 import com.nendo.argosy.ui.theme.Dimens
@@ -154,6 +158,30 @@ fun HomeAutoGrid(
                 coverAspectRatio = LocalBoxArtStyle.current.aspectRatio,
             )
             val padding = metrics.padding
+            val coverSize = with(density) {
+                IntSize(metrics.laneWidth.roundToPx(), metrics.laneHeight.roundToPx())
+            }
+            val prefetcher = rememberCoverPrefetcher()
+            val covers = remember(items) {
+                items.map { item ->
+                    when (item) {
+                        is CarouselItem.Game -> item.coverPathOverride ?: item.game.coverPath
+                        else -> null
+                    }
+                }
+            }
+            val prefetchContext = LocalContext.current
+            LaunchedEffect(focusedIndex, coverSize, covers.size) {
+                prefetcher.prefetch(
+                    prefetchContext,
+                    coverPathsAt(
+                        covers,
+                        prefetchWindow(covers.size, focusedIndex, PREFETCH_AHEAD, PREFETCH_BEHIND)
+                    ),
+                    coverSize.width,
+                    coverSize.height
+                )
+            }
             val indicatorFor by rememberUpdatedState(downloadIndicatorFor)
             val cell: @Composable (Int, CarouselItem) -> Unit = { index, item ->
                 val indicator by remember(item) { derivedStateOf { indicatorFor(item) } }
@@ -167,6 +195,7 @@ fun HomeAutoGrid(
                     useBoxArt = useBoxArt,
                     downloadIndicator = indicator,
                     cellWidth = metrics.cellWidth,
+                    coverSizePx = coverSize,
                     onTap = { onItemTap(index) },
                     onLongPress = { onItemLongPress(index) },
                     onCoverLoadFailed = onCoverLoadFailed,
@@ -214,7 +243,12 @@ fun HomeAutoGrid(
  *   unbounded. Left to itself a cell there is as wide as its untruncated title and a cover sized off
  *   the full lane height, so lanes gape and covers push their titles out of the lane.
  */
-private data class AutoGridMetrics(val padding: PaddingValues, val cellWidth: Dp?)
+private data class AutoGridMetrics(
+    val padding: PaddingValues,
+    val cellWidth: Dp?,
+    val laneWidth: Dp,
+    val laneHeight: Dp
+)
 
 /**
  * Padding is widened past the edge inset so a focused cover, which grows about its own centre, still
@@ -248,7 +282,9 @@ private fun rememberAutoGridMetrics(
                 horizontal = crossPad,
                 vertical = edge + coverHeight * overhang
             ),
-            cellWidth = null
+            cellWidth = null,
+            laneWidth = lane,
+            laneHeight = coverHeight
         )
     } else {
         val coverHeight = lane
@@ -258,7 +294,9 @@ private fun rememberAutoGridMetrics(
                 horizontal = edge + coverWidth * overhang,
                 vertical = crossPad
             ),
-            cellWidth = coverWidth
+            cellWidth = coverWidth,
+            laneWidth = coverWidth,
+            laneHeight = coverHeight
         )
     }
 }
@@ -407,6 +445,7 @@ private fun AutoGridCell(
     useBoxArt: Boolean,
     downloadIndicator: GameDownloadIndicator,
     cellWidth: Dp?,
+    coverSizePx: IntSize,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onCoverLoadFailed: ((Long, String) -> Unit)?,
@@ -453,6 +492,7 @@ private fun AutoGridCell(
                         coverPathOverride = item.coverPathOverride,
                         onCoverLoadFailed = onCoverLoadFailed,
                         onCoverLoaded = onCoverLoaded,
+                        coverSizePx = coverSizePx,
                         modifier = Modifier
                             .then(
                                 if (fitByHeight) Modifier.fillMaxHeight() else Modifier.fillMaxWidth()
@@ -505,3 +545,7 @@ private fun AutoGridCell(
 }
 
 private const val FOCUSED_CELL_Z = 1f
+
+/** How many cells past the focus and behind it are warmed; a screenful either way is plenty. */
+private const val PREFETCH_AHEAD = 6
+private const val PREFETCH_BEHIND = 3

@@ -2,6 +2,7 @@ package com.nendo.argosy.ui.screens.library.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,13 +12,21 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.nendo.argosy.ui.common.coverPathsAt
+import com.nendo.argosy.ui.common.prefetchWindow
+import com.nendo.argosy.ui.common.rememberCoverPrefetcher
 import com.nendo.argosy.ui.components.GameCard
 import com.nendo.argosy.ui.components.withNavBarClearance
 import com.nendo.argosy.ui.navigation.navTransitionOrigin
@@ -28,6 +37,10 @@ import com.nendo.argosy.ui.screens.library.LibraryGridItem
 import com.nendo.argosy.ui.screens.library.SectionDivider
 import com.nendo.argosy.ui.util.clickableNoFocus
 import com.nendo.argosy.ui.util.observeTouchDown
+
+/** How many cells past the focus and behind it are warmed; a screenful either way is plenty. */
+private const val PREFETCH_AHEAD = 6
+private const val PREFETCH_BEHIND = 3
 
 @Composable
 internal fun LibraryGameGrid(
@@ -49,7 +62,39 @@ internal fun LibraryGameGrid(
     onItemLongClick: (Int) -> Unit,
     onCoverLoadFailed: ((Long, String) -> Unit)? = null
 ) {
-    LazyVerticalGrid(
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        // The grid sizes its own cells, so the width is worked out here to give the prefetch and
+        // the cover one shared decode size.
+        val cellWidthPx = with(density) {
+            val gaps = gridSpacing * (columns - 1)
+            ((maxWidth - gridSpacing - sidebarWidth - gaps) / columns)
+                .coerceAtLeast(0.dp)
+                .roundToPx()
+        }
+        val coverSize = IntSize(cellWidthPx, with(density) { cardHeight.roundToPx() })
+        val prefetcher = rememberCoverPrefetcher()
+        val covers = remember(gridItems, coverPathOverrides) {
+            gridItems.map { item ->
+                (item as? LibraryGridItem.Game)?.let { game ->
+                    coverPathOverrides[game.game.id] ?: game.game.coverPath
+                }
+            }
+        }
+        val prefetchContext = LocalContext.current
+        LaunchedEffect(focusedIndex, coverSize, covers.size) {
+            prefetcher.prefetch(
+                prefetchContext,
+                coverPathsAt(
+                    covers,
+                    prefetchWindow(covers.size, focusedIndex, PREFETCH_AHEAD, PREFETCH_BEHIND)
+                ),
+                coverSize.width,
+                coverSize.height
+            )
+        }
+
+        LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         state = gridState,
         contentPadding = PaddingValues(
@@ -93,6 +138,7 @@ internal fun LibraryGameGrid(
                         onCoverLoadFailed = onCoverLoadFailed,
                         downloadIndicatorFor = downloadIndicatorFor,
                         useBoxArt = useBoxArt,
+                        coverSizePx = coverSize,
                         onClick = { onItemClick(item.gameIndex) },
                         onLongClick = { onItemLongClick(item.gameIndex) },
                         modifier = Modifier.zIndex(if (isFocused) 1f else 0f)
@@ -101,6 +147,7 @@ internal fun LibraryGameGrid(
             }
         }
     }
+}
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -115,6 +162,7 @@ internal fun LibraryGameCard(
     onCoverLoadFailed: ((Long, String) -> Unit)? = null,
     downloadIndicatorFor: (Long) -> GameDownloadIndicator = { GameDownloadIndicator.NONE },
     useBoxArt: Boolean = false,
+    coverSizePx: IntSize? = null,
     onClick: () -> Unit = {},
     onLongClick: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -152,6 +200,7 @@ internal fun LibraryGameCard(
         downloadIndicator = downloadIndicator,
         saturationOverride = saturation,
         useBoxArt = useBoxArt,
+        coverSizePx = coverSizePx,
         modifier = modifier
             .fillMaxWidth()
             .then(if (cardHeight != null) Modifier.height(cardHeight) else Modifier)

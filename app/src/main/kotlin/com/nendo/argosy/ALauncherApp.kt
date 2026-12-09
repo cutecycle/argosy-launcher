@@ -446,7 +446,39 @@ class ArgosyApp : Application(), Configuration.Provider, ImageLoaderFactory {
                 }
                 add(coil.decode.VideoFrameDecoder.Factory())
             }
-            .crossfade(true)
+            // Covers are redrawn on every scroll frame, so the memory cache is the hot path and is
+            // worth more of the heap than the default quarter. The disk cache backs remote art that
+            // has not been cached to a local file yet, and is sized for a whole library's worth.
+            .memoryCache {
+                coil.memory.MemoryCache.Builder(this)
+                    .maxSizePercent(IMAGE_MEMORY_CACHE_PERCENT)
+                    .build()
+            }
+            .diskCache {
+                coil.disk.DiskCache.Builder()
+                    .directory(cacheDir.resolve(IMAGE_DISK_CACHE_DIR))
+                    .maxSizeBytes(IMAGE_DISK_CACHE_BYTES)
+                    .build()
+            }
+            // Art is immutable once cached and usually served from a local file, so a revalidating
+            // HEAD in front of every cover costs a round trip and buys nothing.
+            .respectCacheHeaders(false)
+            .allowHardware(true)
+            // Decode to the cell's size with the decoder's own power-of-two sampling, which is
+            // cheaper and smaller than forcing an exact scale pass per cover.
+            .precision(coil.size.Precision.INEXACT)
+            // Short and shared: one factory instance keeps successive requests equal, so a
+            // recomposition does not restart the load and replay the fade. Coil skips the fade on
+            // a memory hit, which is every cover that is already on screen.
+            .transitionFactory(IMAGE_CROSSFADE)
             .build()
+    }
+
+    private companion object {
+        const val IMAGE_MEMORY_CACHE_PERCENT = 0.3
+        const val IMAGE_DISK_CACHE_DIR = "image_disk_cache"
+        const val IMAGE_DISK_CACHE_BYTES = 256L * 1024 * 1024
+        val IMAGE_CROSSFADE = coil.transition.CrossfadeTransition.Factory(IMAGE_CROSSFADE_MS)
+        const val IMAGE_CROSSFADE_MS = 80
     }
 }

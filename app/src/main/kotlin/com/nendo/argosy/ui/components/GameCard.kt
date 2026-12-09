@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
@@ -75,6 +76,7 @@ import com.nendo.argosy.data.preferences.NewBadgePlacement
 import com.nendo.argosy.data.preferences.SystemIconPosition
 import com.nendo.argosy.ui.common.LocalRunningGames
 import com.nendo.argosy.ui.common.rememberBox3dImageModel
+import com.nendo.argosy.ui.common.rememberCoverImageRequest
 import com.nendo.argosy.ui.common.rememberFileImageModel
 import com.nendo.argosy.ui.screens.home.GameDownloadIndicator
 import com.nendo.argosy.ui.screens.home.HomeGameUi
@@ -102,7 +104,8 @@ fun GameCard(
     alphaOverride: Float? = null,
     saturationOverride: Float? = null,
     useBoxArt: Boolean = false,
-    showRunningMark: Boolean = true
+    showRunningMark: Boolean = true,
+    coverSizePx: IntSize? = null
 ) {
     val boxArtStyle = LocalBoxArtStyle.current
     val resolvedArt = com.nendo.argosy.ui.common.rememberResolvedArt(game.id)
@@ -190,6 +193,10 @@ fun GameCard(
         }
 
         val density = LocalDensity.current
+        // A grid that prefetches names the size so the warm entry and this draw are the same
+        // request; left out, the cover decodes to the box it is actually given.
+        val coverWidthPx = coverSizePx?.width ?: with(density) { maxWidth.roundToPx() }
+        val coverHeightPx = coverSizePx?.height ?: with(density) { maxHeight.roundToPx() }
         val outerCornerRadiusPx = with(density) { boxArtStyle.cornerRadiusDp.toPx() }
         val frameWidthPx = with(density) { boxArtStyle.borderThicknessDp.toPx() }
         val oneDpPx = with(density) { 1.dp.toPx() }
@@ -285,7 +292,7 @@ fun GameCard(
             when (route) {
                 BoxArtRoute.SPINE_RENDER, BoxArtRoute.BOX_3D_IMAGE -> box3dBody {
                     AsyncImage(
-                        model = rememberBox3dImageModel(box3dImagePath),
+                        model = rememberCoverImageRequest(box3dImagePath, coverWidthPx, coverHeightPx),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         colorFilter = saturationColorFilter,
@@ -299,6 +306,8 @@ fun GameCard(
                 BoxArtRoute.FLAT_COVER -> CoverContent(
                     game = game,
                     effectiveCoverPath = effectiveCoverPath,
+                    coverWidthPx = coverWidthPx,
+                    coverHeightPx = coverHeightPx,
                     downloadIndicator = downloadIndicator,
                     saturationColorFilter = saturationColorFilter,
                     useGlassBorder = useGlassBorder,
@@ -417,6 +426,8 @@ fun GameCard(
 private fun CoverContent(
     game: HomeGameUi,
     effectiveCoverPath: String,
+    coverWidthPx: Int,
+    coverHeightPx: Int,
     downloadIndicator: GameDownloadIndicator,
     saturationColorFilter: ColorFilter?,
     useGlassBorder: Boolean,
@@ -429,7 +440,7 @@ private fun CoverContent(
     onCoverLoaded: ((Long, Bitmap) -> Unit)?,
     onCoverLoadFailed: (Long, String) -> Unit
 ) {
-    val imageData = rememberFileImageModel(effectiveCoverPath)
+    val imageData = rememberCoverImageRequest(effectiveCoverPath, coverWidthPx, coverHeightPx)
 
     if (downloadIndicator.isShown && imageData != null) {
         DownloadProgressCover(
