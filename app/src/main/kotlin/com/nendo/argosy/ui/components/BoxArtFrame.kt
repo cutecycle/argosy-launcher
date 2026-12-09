@@ -16,10 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
@@ -124,84 +123,67 @@ fun Modifier.boxArtFrame(
         }
         .then(
             if (showOuterEffect) {
-                Modifier.drawBehind {
-                    drawIntoCanvas { canvas ->
-                        val cornerRadius = if (shapeOverride != null) {
-                            size.minDimension / 2f
-                        } else {
-                            boxArtStyle.cornerRadiusDp.toPx()
-                        }
-                        val spread = outerEffectRadius
+                // drawWithCache, not drawBehind: the paint and its blur filter are built once per
+                // size and effect instead of once per frame, which is what a focus animation or a
+                // shine sweep would otherwise pay at 60fps. Only the shine's shader has to be
+                // rebuilt per draw, because its position moves.
+                Modifier.drawWithCache {
+                    val cornerRadius = if (shapeOverride != null) {
+                        size.minDimension / 2f
+                    } else {
+                        boxArtStyle.cornerRadiusDp.toPx()
+                    }
+                    val spread = outerEffectRadius
+                    val paint = android.graphics.Paint().apply {
+                        maskFilter = android.graphics.BlurMaskFilter(
+                            if (outerEffect == BoxArtOuterEffect.SHINE) outerEffectRadius / 2
+                            else outerEffectRadius,
+                            android.graphics.BlurMaskFilter.Blur.NORMAL
+                        )
                         when (outerEffect) {
                             BoxArtOuterEffect.GLOW -> {
                                 val glowAlpha = boxArtStyle.glowAlpha
-                                val paint = android.graphics.Paint().apply {
-                                    maskFilter = android.graphics.BlurMaskFilter(
-                                        outerEffectRadius,
-                                        android.graphics.BlurMaskFilter.Blur.NORMAL
-                                    )
-                                    if (glowGradientColors != null) {
-                                        shader = android.graphics.LinearGradient(
-                                            0f, 0f,
-                                            0f, size.height,
-                                            glowGradientColors.first.copy(alpha = glowAlpha).toArgb(),
-                                            glowGradientColors.second.copy(alpha = glowAlpha).toArgb(),
-                                            android.graphics.Shader.TileMode.CLAMP
-                                        )
-                                    } else {
-                                        color = glowColor.copy(alpha = glowAlpha).toArgb()
-                                    }
-                                }
-                                canvas.nativeCanvas.drawRoundRect(
-                                    -spread, -spread,
-                                    size.width + spread, size.height + spread,
-                                    cornerRadius + spread, cornerRadius + spread,
-                                    paint
-                                )
-                            }
-                            BoxArtOuterEffect.SHADOW -> {
-                                val paint = Paint().apply { color = Color.Black.copy(alpha = 0.3f) }
-                                val frameworkPaint = paint.asFrameworkPaint().apply {
-                                    maskFilter = android.graphics.BlurMaskFilter(
-                                        outerEffectRadius,
-                                        android.graphics.BlurMaskFilter.Blur.NORMAL
-                                    )
-                                }
-                                canvas.nativeCanvas.drawRoundRect(
-                                    -spread, -spread,
-                                    size.width + spread, size.height + spread,
-                                    cornerRadius + spread, cornerRadius + spread,
-                                    frameworkPaint
-                                )
-                            }
-                            BoxArtOuterEffect.SHINE -> {
-                                val shineWidth = size.width * 0.4f
-                                val shineX = shineOffset * (size.width + shineWidth) - shineWidth
-                                val paint = android.graphics.Paint().apply {
-                                    maskFilter = android.graphics.BlurMaskFilter(
-                                        outerEffectRadius / 2,
-                                        android.graphics.BlurMaskFilter.Blur.NORMAL
-                                    )
+                                if (glowGradientColors != null) {
                                     shader = android.graphics.LinearGradient(
-                                        shineX, 0f,
-                                        shineX + shineWidth, size.height,
-                                        intArrayOf(
-                                            android.graphics.Color.TRANSPARENT,
-                                            android.graphics.Color.argb(150, 255, 255, 255),
-                                            android.graphics.Color.TRANSPARENT
-                                        ),
-                                        floatArrayOf(0f, 0.5f, 1f),
+                                        0f, 0f,
+                                        0f, size.height,
+                                        glowGradientColors.first.copy(alpha = glowAlpha).toArgb(),
+                                        glowGradientColors.second.copy(alpha = glowAlpha).toArgb(),
                                         android.graphics.Shader.TileMode.CLAMP
                                     )
+                                } else {
+                                    color = glowColor.copy(alpha = glowAlpha).toArgb()
                                 }
-                                canvas.nativeCanvas.drawRoundRect(
-                                    -spread, -spread,
-                                    size.width + spread, size.height + spread,
-                                    cornerRadius + spread, cornerRadius + spread,
-                                    paint
-                                )
                             }
-                            BoxArtOuterEffect.OFF -> {}
+                            BoxArtOuterEffect.SHADOW -> color = Color.Black.copy(alpha = 0.3f).toArgb()
+                            else -> Unit
+                        }
+                    }
+                    val shineWidth = size.width * 0.4f
+                    val shineColors = intArrayOf(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.argb(150, 255, 255, 255),
+                        android.graphics.Color.TRANSPARENT
+                    )
+                    val shineStops = floatArrayOf(0f, 0.5f, 1f)
+                    onDrawBehind {
+                        if (outerEffect == BoxArtOuterEffect.SHINE) {
+                            val shineX = shineOffset * (size.width + shineWidth) - shineWidth
+                            paint.shader = android.graphics.LinearGradient(
+                                shineX, 0f,
+                                shineX + shineWidth, size.height,
+                                shineColors,
+                                shineStops,
+                                android.graphics.Shader.TileMode.CLAMP
+                            )
+                        }
+                        drawIntoCanvas { canvas ->
+                            canvas.nativeCanvas.drawRoundRect(
+                                -spread, -spread,
+                                size.width + spread, size.height + spread,
+                                cornerRadius + spread, cornerRadius + spread,
+                                paint
+                            )
                         }
                     }
                 }

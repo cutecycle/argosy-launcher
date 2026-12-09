@@ -53,3 +53,17 @@ The mixed warm run went from 38-49% to 32.1%.
 
 The warm run mixes the drawer and quick-menu blurs in with the scroll. `scripts/argosy-perf.sh
 <label> scroll` runs the scroll alone, which is what the image and blur work is measured against.
+
+## Per-frame allocation and recomposition
+
+`boxArtFrame` built a `Paint`, a `BlurMaskFilter` and a `LinearGradient` inside its draw lambda, so
+a focused card allocated them again on every frame of its focus spring and its shine sweep. They
+are now built once per size and effect in a `drawWithCache`; only the shine's shader is rebuilt per
+draw, because its position moves.
+
+`GameCard` read the running-games composition local in its own body, so every running-games poll
+recomposed every card in the grid. The read moved into the overlays that use it. The saturation
+colour filter is remembered instead of rebuilt per recomposition.
+
+Five scroll-only runs after this: 39.0-41.0% janky, p50 23-25ms, slow-UI-thread 57-60, against a
+baseline of 65.6% and 75.0%, p50 32-34ms, slow-UI-thread 80-84.

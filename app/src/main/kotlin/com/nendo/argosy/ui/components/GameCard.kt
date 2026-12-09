@@ -105,8 +105,6 @@ fun GameCard(
     showRunningMark: Boolean = true
 ) {
     val boxArtStyle = LocalBoxArtStyle.current
-    val runningGame = if (showRunningMark) LocalRunningGames.current.markFor(game.id) else null
-    val runningMark = runningGame?.takeUnless { downloadIndicator.isShown }
     val resolvedArt = com.nendo.argosy.ui.common.rememberResolvedArt(game.id)
     val resolvedCoverPath = resolvedArt?.coverPath ?: game.coverPath
     val effectiveCoverPath = (coverPathOverride ?: resolvedCoverPath).orEmpty()
@@ -117,9 +115,11 @@ fun GameCard(
         animationSpec = Motion.focusSpring,
         label = "saturation"
     )
-    val saturationColorFilter = if (saturation < 1f) {
-        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
-    } else null
+    val saturationColorFilter = remember(saturation) {
+        if (saturation < 1f) {
+            ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
+        } else null
+    }
 
     val borderColor = MaterialTheme.colorScheme.primary
 
@@ -326,7 +326,6 @@ fun GameCard(
         val tabAtBottom = boxArtStyle.platformIndicatorStyle == com.nendo.argosy.data.preferences.PlatformIndicatorStyle.TAB &&
             (boxArtStyle.systemIconPosition == SystemIconPosition.BOTTOM_LEFT ||
              boxArtStyle.systemIconPosition == SystemIconPosition.BOTTOM_RIGHT)
-        val isRunning = runningGame != null
 
         if (spineActive) {
             val spineAtBottom = boxArtStyle.systemIconPosition.spineEdge(boxArtStyle.aspectRatio) == SpineEdge.BOTTOM
@@ -338,26 +337,21 @@ fun GameCard(
             ) { _ ->
                 Box(modifier = Modifier.fillMaxSize()) {
                     coverBody()
-                    Spacer(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .runningLine(
-                                mark = runningMark,
-                                placement = RunningLinePlacement(
-                                    atTop = spineAtBottom,
-                                    frameInset = 0.dp,
-                                    cornerRadius = boxArtStyle.cornerRadiusDp
-                                ),
-                                holdAtPeak = isFocused
-                            )
+                    RunningMarkOverlay(
+                        gameId = game.id,
+                        showRunningMark = showRunningMark,
+                        downloadIndicator = downloadIndicator,
+                        atTop = spineAtBottom,
+                        frameInset = 0.dp,
+                        cornerRadius = boxArtStyle.cornerRadiusDp,
+                        holdAtPeak = isFocused
                     )
                     if (showStatusOverlays) {
                         StatusIndicators(
                             game = game,
                             downloadIndicator = downloadIndicator,
-                            isRunning = isRunning,
                             showDownloaded = showDownloadedIndicator,
-                            clearsRunningLine = runningMark != null && !spineAtBottom
+                            offsetForRunningLine = !spineAtBottom
                         )
                     }
                 }
@@ -377,18 +371,14 @@ fun GameCard(
         }
 
         if (!spineActive) {
-            Spacer(
-                modifier = Modifier
-                    .matchParentSize()
-                    .runningLine(
-                        mark = runningMark,
-                        placement = RunningLinePlacement(
-                            atTop = tabAtBottom,
-                            frameInset = if (drawsAs3d) 0.dp else boxArtStyle.borderThicknessDp,
-                            cornerRadius = boxArtStyle.cornerRadiusDp
-                        ),
-                        holdAtPeak = isFocused
-                    )
+            RunningMarkOverlay(
+                gameId = game.id,
+                showRunningMark = showRunningMark,
+                downloadIndicator = downloadIndicator,
+                atTop = tabAtBottom,
+                frameInset = if (drawsAs3d) 0.dp else boxArtStyle.borderThicknessDp,
+                cornerRadius = boxArtStyle.cornerRadiusDp,
+                holdAtPeak = isFocused
             )
         }
 
@@ -415,10 +405,9 @@ fun GameCard(
             StatusIndicators(
                 game = game,
                 downloadIndicator = downloadIndicator,
-                isRunning = isRunning,
                 showDownloaded = showDownloadedIndicator,
                 tabAtBottom = tabAtBottom,
-                clearsRunningLine = runningMark != null
+                offsetForRunningLine = true
             )
         }
     }
@@ -510,15 +499,49 @@ private fun StubCover(gameTitle: String, useSolidStub: Boolean) {
     }
 }
 
+/**
+ * The running line for [gameId], reading the running-games local here rather than in the card body
+ * so a running-games poll recomposes this overlay instead of every card in the grid.
+ */
+@Composable
+private fun BoxScope.RunningMarkOverlay(
+    gameId: Long,
+    showRunningMark: Boolean,
+    downloadIndicator: GameDownloadIndicator,
+    atTop: Boolean,
+    frameInset: Dp,
+    cornerRadius: Dp,
+    holdAtPeak: Boolean
+) {
+    val running = if (showRunningMark) LocalRunningGames.current.markFor(gameId) else null
+    val mark = running?.takeUnless { downloadIndicator.isShown }
+    Spacer(
+        modifier = Modifier
+            .matchParentSize()
+            .runningLine(
+                mark = mark,
+                placement = RunningLinePlacement(
+                    atTop = atTop,
+                    frameInset = frameInset,
+                    cornerRadius = cornerRadius
+                ),
+                holdAtPeak = holdAtPeak
+            )
+    )
+}
+
 @Composable
 private fun BoxScope.StatusIndicators(
     game: HomeGameUi,
     downloadIndicator: GameDownloadIndicator,
-    isRunning: Boolean,
     showDownloaded: Boolean,
     tabAtBottom: Boolean = false,
-    clearsRunningLine: Boolean = false
+    offsetForRunningLine: Boolean = false
 ) {
+    val running = LocalRunningGames.current
+    val isRunning = running.isRunning(game.id)
+    val mark = running.markFor(game.id)?.takeUnless { downloadIndicator.isShown }
+    val clearsRunningLine = offsetForRunningLine && mark != null
     val edgePadding = if (clearsRunningLine) {
         Dimens.spacingXs + ComponentDefaults.RunningLine.heightDp.dp + ComponentDefaults.RunningLine.badgeGapDp.dp
     } else {
