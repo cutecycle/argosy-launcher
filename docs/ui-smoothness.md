@@ -98,3 +98,18 @@ class is at the register limit for its generated default-argument constructor: a
 synthetic constructor needs 257 registers, past the 255 an `invoke-direct/range` can name, and the
 compiler emits an empty register range that the verifier rejects. Adding one more field to it
 crashes the app on launch with a `VerifyError` in `UserPreferencesRepository`.
+
+## Baseline profile: tried, dropped
+
+A curated `baseline-prof.txt` plus `androidx.profileinstaller` was added, measured, and removed.
+Seven cold starts each way, timed to the first drawn frame:
+
+| | samples (ms) | median |
+|---|---|---|
+| without | 4689, 4854, 4930, 4975, 5803, 6257, 6317 | 4975 |
+| with | 4897, 5237, 5752, 5814, 5830, 5897, 6238 | 5814 |
+
+Scroll-only was unchanged (54.1%/43.6% janky, p50 26-32ms, against 44-52% and p50 27-31ms without).
+A hand-written profile is a guess at what is hot; this one cost about 17% on startup and bought
+nothing, so it is not in the tree. A device-generated profile from a macrobenchmark run is the
+thing to try next, not a longer hand-written list.

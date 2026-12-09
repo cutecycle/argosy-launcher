@@ -68,13 +68,18 @@ wait_for_frames() {
 sleep 1
 
 if [ "$MODE" = cold ]; then
+  # Time to the first drawn frame, which is the only startup number a user waiting on the splash
+  # feels. `am start -W` reports no TotalTime for a HOME activity, so it is timed here.
   "${adb[@]}" shell dumpsys gfxinfo "$PKG" reset >/dev/null 2>&1 || true
+  started=$(date +%s%N)
   "${adb[@]}" shell am start -a android.intent.action.MAIN -c android.intent.category.HOME \
     -n "$HOME_ACTIVITY" >/dev/null 2>&1
   wait_for_frames 1
+  first_frame_ms=$(( ($(date +%s%N) - started) / 1000000 ))
   sleep 4
   shot 01-cold
   "${adb[@]}" shell dumpsys gfxinfo "$PKG" > "$out/gfxinfo.txt"
+  printf 'label=%s\nfirst_frame_ms=%s\n' "$LABEL" "$first_frame_ms" | tee "$out/summary.txt"
   exit 0
 fi
 
