@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import com.nendo.argosy.ui.theme.BundledFonts
 import com.nendo.argosy.ui.theme.CustomFontFamilies
 import com.nendo.argosy.ui.theme.ProvideArgosyThemeLocals
 import com.nendo.argosy.ui.theme.ThemeState
@@ -31,7 +32,7 @@ import com.nendo.argosy.ui.theme.rememberArgosyPalette
 @Composable
 fun SecondaryHomeTheme(
     themeState: ThemeState,
-    fonts: CustomFontFamilies = CustomFontFamilies(),
+    fonts: CustomFontFamilies = BundledFonts.families,
     primaryColor: Int? = null,
     content: @Composable () -> Unit
 ) {

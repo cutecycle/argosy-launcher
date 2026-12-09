@@ -159,14 +159,14 @@ class ThemeViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = seedPreferences
                 ?.let { CustomFontLoader.loadedFamilies(it.displayFontPath, it.bodyFontPath) }
-                ?: CustomFontFamilies()
+                ?: BundledFonts.families
         )
 
     private suspend fun resolveFontFamily(slot: FontSlot, path: String?): FontFamily? {
-        if (path == null) return null
+        if (path == null) return BundledFonts.family
         val family = CustomFontLoader.loadFamilyCached(path)
         if (family == null) preferencesRepository.setCustomFont(slot, null, null)
-        return family
+        return family ?: BundledFonts.family
     }
 
     fun setThemeMode(mode: ThemeMode) {

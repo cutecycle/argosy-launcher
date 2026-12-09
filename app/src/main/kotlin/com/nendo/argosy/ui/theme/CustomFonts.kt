@@ -5,7 +5,10 @@ import android.graphics.Typeface
 import android.os.Build
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.nendo.argosy.R
 import com.nendo.argosy.ui.theme.generated.TypographyTokens
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -14,6 +17,24 @@ data class CustomFontFamilies(
     val display: FontFamily? = null,
     val body: FontFamily? = null
 )
+
+/**
+ * The face the app wears when the user has not chosen one.
+ *
+ * It is bundled rather than left to the platform's sans-serif so the launcher looks the same on
+ * every handheld it ships to, and so a device whose system font is a poor fit for a 10-foot
+ * controller UI does not decide the typography. Choosing a font in settings still wins; reverting
+ * a slot comes back here.
+ */
+object BundledFonts {
+    val family: FontFamily by lazy {
+        FontFamily(Font(R.font.space_mono_regular, weight = FontWeight.Normal))
+    }
+
+    val families: CustomFontFamilies by lazy {
+        CustomFontFamilies(display = family, body = family)
+    }
+}
 
 object CustomFontLoader {
 

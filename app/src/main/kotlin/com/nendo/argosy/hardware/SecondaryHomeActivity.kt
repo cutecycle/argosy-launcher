@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontFamily
 import com.nendo.argosy.data.preferences.LauncherFrameRate
+import com.nendo.argosy.ui.theme.BundledFonts
 import com.nendo.argosy.ui.theme.CustomFontFamilies
 import com.nendo.argosy.util.followLauncherFrameRate
 import com.nendo.argosy.util.reapplyFrameRateVote
@@ -769,11 +770,11 @@ class SecondaryHomeActivity :
         }
 
     private fun resolveFontFamily(path: String?): FontFamily? {
-        if (path == null) return null
+        if (path == null) return BundledFonts.family
         fontFamilyCache[path]?.let { return it }
         val family = CustomFontLoader.loadFamily(path)
         if (family != null) fontFamilyCache[path] = family
-        return family
+        return family ?: BundledFonts.family
     }
 
     private fun hostDisplayId(): Int =
