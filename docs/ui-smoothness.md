@@ -113,3 +113,19 @@ Scroll-only was unchanged (54.1%/43.6% janky, p50 26-32ms, against 44-52% and p5
 A hand-written profile is a guess at what is hot; this one cost about 17% on startup and bought
 nothing, so it is not in the tree. A device-generated profile from a macrobenchmark run is the
 thing to try next, not a longer hand-written list.
+
+## Final state
+
+Scroll-only and mixed warm runs at 120Hz after all of the above:
+
+| mode | runs | janky | p50 | p90 | slow UI thread |
+|------|------|-------|-----|-----|----------------|
+| scroll | 3 | 48.0%, 73.4%, 52.7% | 21-34ms | 73-105ms | 58-82 |
+| warm | 2 | 37.5%, 38.6% | 22-25ms | 81ms | 78-81 |
+
+The warm run is the like-for-like comparison with the 38-49% baseline, and it now holds that at
+double the refresh rate. The scroll run is worse than its own 60Hz figure because the deadline
+halved while the work per frame did not.
+
+The setting round-trips on the device: choosing Device default clears `preferredRefreshRate` from
+the window, choosing High puts `preferredRefreshRate=120.00001` back.
