@@ -10,8 +10,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * The rate to vote for: the fastest mode this display offers, or null to leave the vote off and let
- * the display keep its default.
+ * The rate to vote for: the fastest mode this display offers, or null for no vote.
  */
 fun Activity.frameRateVote(mode: LauncherFrameRate): Float? {
     if (mode == LauncherFrameRate.DEVICE_DEFAULT) return null

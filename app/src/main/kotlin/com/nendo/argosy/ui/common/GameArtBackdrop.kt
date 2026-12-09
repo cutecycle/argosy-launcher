@@ -52,8 +52,7 @@ fun GameArtBackdrop(imagePath: String?, modifier: Modifier = Modifier) {
 /**
  * Any image [model] Coil can load, blurred under the same scrim as [GameArtBackdrop]; the scrim
  * alone when [model] is null. [strength] scales the blur and the scrim together, from the image as
- * it is at 0 to the full backdrop at 1. [liveBlur] applies the blur with `Modifier.blur` instead of
- * expecting the caller to have baked it.
+ * it is at 0 to the full backdrop at 1. [liveBlur] applies the blur with `Modifier.blur`.
  */
 @Composable
 fun BlurredBackdrop(
