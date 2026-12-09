@@ -129,3 +129,41 @@ halved while the work per frame did not.
 
 The setting round-trips on the device: choosing Device default clears `preferredRefreshRate` from
 the window, choosing High puts `preferredRefreshRate=120.00001` back.
+
+## Why upstream never asked for a high rate
+
+Short version: the hardware was 60Hz until about two months ago, and where a high-refresh panel did
+exist the maintainer treated the rate as a device-performance concern rather than a launcher one.
+
+What is in the tree:
+
+- `DisplayRefreshController` exists, but it pins the *system* settings `min_refresh_rate` and
+  `peak_refresh_rate` through a root shell. It is a whole-device pin, not a per-window vote, and
+  nothing applies it to the launcher's own windows.
+- It is only reachable from the quick panel's Performance page, and only when
+  `DevicePerformance.controlsRefreshRate` is true. Exactly one backend sets that: the AYANEO Pocket
+  FIT. The rooted Qualcomm backend sets it false.
+- The wiki documents it that way: refresh rate is listed under Performance, next to fan control and
+  performance modes, and only for the Pocket FIT, "Auto or a fixed rate".
+
+Every other piece of 120Hz work in the project is in the emulator, not the launcher: black frame
+insertion for 120Hz displays (v0.18.0), the Dolphin pacing fix that follows the settled frame rate
+"instead of a transient 120hz report", and the audio-latency setting added for issue #639, where a
+Retroid Pocket Nova user on a 120Hz panel reported crackle. That reporter noted that pinning the
+display to 60Hz made it *worse*, which is the opposite of what a launcher-side rate vote would do.
+
+The device timeline explains the rest. The Retroid Pocket Duo shipped in mid-October 2026 with two
+120Hz AMOLED panels; the Duo Lite is 60Hz TFT. Before it, the Retroid line the README targets
+(RP2+, RP3, RP4, RP5) was 60Hz — r/retroid answers "the retroid does not have any variable refresh
+rate, it is 60hz regardless what you are playing". A launcher-wide rate vote had nothing to win on
+the hardware the project was built for.
+
+Smoothness work that did land went at content instead of rate: v3.1.0's "Smoother scrolling while
+the library syncs or caches covers" is commit 27220ceb7, which makes the library wall draw only
+covers it has loaded. v2.4.1 fixed "stutter when jumping by letter in large libraries". Both are
+about not doing work, which is the right first move and is what the image and blur work here
+continues.
+
+The gap is that a 120Hz panel now ships on a device the README names, and the launcher still
+inherits the display default. Retroid's own quick settings has a refresh-rate tile users are told
+to set to 120Hz by hand; the launcher should not depend on that.
