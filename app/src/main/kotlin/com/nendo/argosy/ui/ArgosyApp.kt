@@ -138,6 +138,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
 
 private const val KEY_SINK_RECLAIM_GRACE_MS = 250L
 private const val NAV_READY_TIMEOUT_MS = 45_000L
@@ -1335,7 +1336,10 @@ fun ArgosyApp(
                     com.nendo.argosy.ui.theme.LocalMotionTier.current,
                     Motion.blurRadiusDrawer
                 )
-                val drawerBlur = (drawerBlurProgress * drawerBlurRadius.value).dp
+                // Whole dp, not the raw product: the blur is a full-screen render effect, and a
+                // radius that moves in fractions of a dp re-runs it on every frame of the drag for
+                // a difference nobody can see. Rounding drops that to one re-blur per dp.
+                val drawerBlur = (drawerBlurProgress * drawerBlurRadius.value).roundToInt().dp
                 val quickMenuBlur by androidx.compose.animation.core.animateDpAsState(
                     targetValue = if (quickMenuState.isVisible) drawerBlurRadius else 0.dp,
                     animationSpec = androidx.compose.animation.core.tween(Motion.durationSlide),
@@ -1344,6 +1348,9 @@ fun ArgosyApp(
                 val launchRecapBlur = com.nendo.argosy.ui.components.launchRecapBackdropBlur()
                 val monthlyRecapBlur = com.nendo.argosy.ui.components.recap.monthlyRecapBackdropBlur()
                 val contentBlur = maxOf(drawerBlur, quickMenuBlur, launchRecapBlur, monthlyRecapBlur)
+                    .let { raw ->
+                        if (raw.value == 0f) 0.dp else raw.value.roundToInt().dp
+                    }
 
                 BoxWithConstraints(
                     modifier = Modifier.fillMaxSize()

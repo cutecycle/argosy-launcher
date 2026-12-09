@@ -28,3 +28,28 @@ Two runs before any change:
 
 GPU percentiles sat at 1-2ms throughout, and `Number Slow UI thread` ran an order of magnitude
 ahead of `Number Slow issue draw commands`. The jank is main-thread CPU work, not the renderer.
+
+## Image pipeline
+
+Covers go through one request builder that pins the decode size and names the memory cache key,
+and the home grid and library grid prefetch the six cells past the focus and three behind it on
+every focus move. The loader got a larger memory cache, an explicit disk cache, hardware bitmaps
+and one shared short crossfade factory.
+
+Scroll-only runs (see below) moved from p50 32-34ms to p50 12-21ms.
+
+## Blur
+
+`Modifier.blur` re-runs on every draw at composable size, so the full-screen game-art backdrop paid
+a screen-sized blur per frame for as long as it was up, and the drawer paid one per frame of the
+drag. The backdrop blur is now a Coil transformation, baked once and cached; the only live blur
+left is the modal one, which is zero while scrolling. The drawer's animated radius is rounded to
+whole dp so a drag re-blurs once per dp instead of once per frame.
+
+Scroll-only runs went from 65.6% and 75.0% janky to 44.9% and 38.8%, p50 from 32-34ms to 12-21ms.
+The mixed warm run went from 38-49% to 32.1%.
+
+### Scroll-only mode
+
+The warm run mixes the drawer and quick-menu blurs in with the scroll. `scripts/argosy-perf.sh
+<label> scroll` runs the scroll alone, which is what the image and blur work is measured against.

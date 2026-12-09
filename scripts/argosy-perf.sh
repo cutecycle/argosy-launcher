@@ -6,7 +6,8 @@
 #
 # Usage: scripts/argosy-perf.sh <label> [warm|cold]
 #   label   directory name under $ARGOSY_PERF_OUT (default ~/tmpbuild/argosy-perf)
-#   mode    warm (default) scrolls and opens overlays; cold measures startup frames
+#   mode    warm (default) scrolls and opens overlays; scroll scrolls only; cold measures startup
+#           frames
 #
 # Device selection: set ARGOSY_DEVICE=<serial>. Otherwise the single connected device is used.
 set -euo pipefail
@@ -96,9 +97,11 @@ key "$B"; sleep 0.8
 shot 01-scrolled
 
 # Overlays: the quick menu (L3), quick settings (R3) and the drawer (MENU), each opened and closed.
-key "$L3"; sleep 1.2; shot 02-quickmenu; key "$B"; sleep 0.8
-key "$R3"; sleep 1.2; shot 03-quicksettings; key "$B"; sleep 0.8
-key "$MENU"; sleep 1.2; shot 04-drawer; key "$B"; sleep 0.8
+if [ "$MODE" != scroll ]; then
+  key "$L3"; sleep 1.2; shot 02-quickmenu; key "$B"; sleep 0.8
+  key "$R3"; sleep 1.2; shot 03-quicksettings; key "$B"; sleep 0.8
+  key "$MENU"; sleep 1.2; shot 04-drawer; key "$B"; sleep 0.8
+fi
 shot 05-settled
 
 "${adb[@]}" shell dumpsys gfxinfo "$PKG" > "$out/gfxinfo.txt"

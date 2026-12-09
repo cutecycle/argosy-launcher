@@ -96,6 +96,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.nendo.argosy.R
 import com.nendo.argosy.ui.primitives.currentTabUnderline
@@ -333,6 +334,9 @@ fun LibraryScreen(
     val siblingChoiceOpen = viewModel.siblingChoiceState.collectAsState().value != null
     val showAnyOverlay = uiState.showFilterMenu || uiState.showQuickMenu || uiState.showAddToCollectionModal || uiState.syncOverlayState != null || uiState.discPickerState != null || uiState.variantPickerState != null || uiState.memcardPickerState != null || siblingChoiceOpen
     val modalBlur by animateModalBlur(showAnyOverlay)
+    // Whole dp: the blur is a full-screen render effect, so a radius that moves in fractions
+    // re-runs it every frame of the spring for a difference nobody can see.
+    val modalBlurDp = if (modalBlur.value == 0f) 0.dp else modalBlur.value.roundToInt().dp
 
     val swipeThreshold = with(LocalDensity.current) { 50.dp.toPx() }
     val edgeThreshold = with(LocalDensity.current) { 80.dp.toPx() }
@@ -369,7 +373,7 @@ fun LibraryScreen(
         com.nendo.argosy.ui.screens.stream.LocalStreamFirst provides streamFirst
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize().blur(modalBlur).modalScrim(showAnyOverlay)) {
+        Box(modifier = Modifier.fillMaxSize().blur(modalBlurDp).modalScrim(showAnyOverlay)) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()

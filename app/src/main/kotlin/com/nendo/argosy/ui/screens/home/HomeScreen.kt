@@ -68,6 +68,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.nendo.argosy.ui.common.alwaysCrossfade
+import com.nendo.argosy.ui.common.backdropBlur
+import com.nendo.argosy.ui.common.backdropBlurRadius
 import com.nendo.argosy.ui.common.backgroundBlurDp
 import com.nendo.argosy.ui.common.rememberFileImageModel
 import com.nendo.argosy.ui.common.reservesOverlayChrome
@@ -95,6 +97,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -198,6 +201,10 @@ import kotlinx.coroutines.launch
 
 private const val HOME_RETURN_ZOOM_SCALE = 1.04f
 private const val HOME_BACKGROUND_CROSSFADE_MS = 380
+
+/** The size a home backdrop is decoded at before it is stretched over the screen. */
+private const val BACKGROUND_DECODE_WIDTH = 640
+private const val BACKGROUND_DECODE_HEIGHT = 360
 
 @Composable
 fun HomeScreen(
@@ -794,12 +801,22 @@ fun HomeScreen(
                         val backgroundContext = LocalContext.current
                         val backgroundModel = rememberFileImageModel(effectiveBackgroundPath)
                         val backgroundCrossfade = alwaysCrossfade(HOME_BACKGROUND_CROSSFADE_MS)
+                        // The base blur is baked into the request so a focus change does not re-blur
+                        // the screen; only the modal blur stays live, and it is zero while scrolling.
+                        val bakedBlur = with(LocalDensity.current) {
+                            backdropBlurRadius(
+                                radiusPxOnScreen = backgroundBlurDp.toPx(),
+                                decodedWidth = BACKGROUND_DECODE_WIDTH,
+                                screenWidth = LocalConfiguration.current.screenWidthDp
+                            )
+                        }
                         val backgroundRequest = remember(
-                            backgroundModel, backgroundIsScreenshot, runningFrameKey, backgroundCrossfade
+                            backgroundModel, backgroundIsScreenshot, runningFrameKey, backgroundCrossfade, bakedBlur
                         ) {
                             ImageRequest.Builder(backgroundContext)
                                 .data(backgroundModel)
-                                .size(640, 360)
+                                .size(BACKGROUND_DECODE_WIDTH, BACKGROUND_DECODE_HEIGHT)
+                                .backdropBlur(bakedBlur)
                                 .transitionFactory(backgroundCrossfade)
                                 .apply { if (backgroundIsScreenshot) stackedScreenshotBackdrop() }
                                 .apply {
@@ -818,8 +835,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .let {
-                                    val totalBlur = backgroundBlurDp + modalBlur
-                                    if (totalBlur > 0.dp) it.blur(totalBlur) else it
+                                    if (modalBlur > 0.dp) it.blur(modalBlur) else it
                                 }
                                 .modalScrim(modalOpen)
                         )
