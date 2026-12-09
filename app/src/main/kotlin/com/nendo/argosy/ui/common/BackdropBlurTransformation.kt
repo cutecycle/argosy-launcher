@@ -6,14 +6,9 @@ import coil.size.Size
 import coil.transform.Transformation
 
 /**
- * Blurs a backdrop as a Coil transformation rather than with `Modifier.blur`.
+ * Blurs a backdrop once, on a background dispatcher, and caches the result under [cacheKey].
  *
- * `Modifier.blur` re-runs on every draw, at the size of the composable, so a full-screen backdrop
- * pays a screen-sized blur per frame for as long as it is on screen. A transformation runs once on
- * a background dispatcher and the result is cached under [cacheKey], so the blur is paid once per
- * image and the draw is a plain bitmap blit.
- *
- * [radius] is in source pixels; see [backdropBlurRadius] for turning a dp value into one.
+ * [radius] is in source pixels; see [backdropBlurRadius].
  */
 class BackdropBlurTransformation(private val radius: Int) : Transformation {
 
@@ -40,10 +35,6 @@ fun backdropBlurRadius(radiusPxOnScreen: Float, decodedWidth: Int, screenWidth: 
     return (radiusPxOnScreen * decodedWidth / screenWidth).toInt().coerceIn(1, MAX_BLUR_RADIUS)
 }
 
-/**
- * Three box passes over the pixel array, which is the usual cheap approximation of a gaussian and
- * is more than good enough under an upscale and a scrim.
- */
 private fun boxBlur(source: Bitmap, radius: Int): Bitmap {
     val width = source.width
     val height = source.height

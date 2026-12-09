@@ -102,7 +102,6 @@ class AppScreenActivity : ComponentActivity(), DualScreenManager.AppScreenHost {
     override fun onResume() {
         super.onResume()
         systemBars.apply()
-        // A stopped window comes back with its frame-rate vote cleared.
         reapplyFrameRateVote(launcherFrameRate)
         val dsm = DualScreenManagerHolder.instance ?: return
         if (!dsm.holdsAppScreen(hostDisplayId)) {

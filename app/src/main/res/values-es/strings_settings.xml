@@ -176,6 +176,10 @@
     <string name="settings_interface_hide_system_status_bar_title">Ocultar barra de estado del sistema</string>
     <string name="settings_interface_hide_system_status_bar_subtitle">Oculta la barra de estado de Android y los iconos de notificación. Desliza hacia abajo desde arriba para mostrarla</string>
     <string name="settings_interface_screen_orientation_title">Orientación de pantalla</string>
+    <string name="settings_interface_launcher_frame_rate_title">Frecuencia de imagen</string>
+    <string name="settings_interface_launcher_frame_rate_subtitle">Con qué frecuencia se redibuja la pantalla. Alta usa la frecuencia más rápida que admite el panel y consume batería.</string>
+    <string name="settings_interface_launcher_frame_rate_high">Alta</string>
+    <string name="settings_interface_launcher_frame_rate_device_default">Predeterminada del dispositivo</string>
     <string name="settings_interface_screen_orientation_subtitle">Mantiene Argosy y los juegos integrados en una orientación, sin importar el bloqueo de rotación del dispositivo</string>
     <string name="settings_interface_screen_orientation_auto">Automática</string>
     <string name="settings_interface_screen_orientation_landscape">Horizontal</string>

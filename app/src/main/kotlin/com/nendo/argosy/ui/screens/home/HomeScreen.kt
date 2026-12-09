@@ -202,7 +202,6 @@ import kotlinx.coroutines.launch
 private const val HOME_RETURN_ZOOM_SCALE = 1.04f
 private const val HOME_BACKGROUND_CROSSFADE_MS = 380
 
-/** The size a home backdrop is decoded at before it is stretched over the screen. */
 private const val BACKGROUND_DECODE_WIDTH = 640
 private const val BACKGROUND_DECODE_HEIGHT = 360
 
@@ -801,8 +800,6 @@ fun HomeScreen(
                         val backgroundContext = LocalContext.current
                         val backgroundModel = rememberFileImageModel(effectiveBackgroundPath)
                         val backgroundCrossfade = alwaysCrossfade(HOME_BACKGROUND_CROSSFADE_MS)
-                        // The base blur is baked into the request so a focus change does not re-blur
-                        // the screen; only the modal blur stays live, and it is zero while scrolling.
                         val bakedBlur = with(LocalDensity.current) {
                             backdropBlurRadius(
                                 radiusPxOnScreen = backgroundBlurDp.toPx(),

@@ -153,6 +153,10 @@
     <string name="settings_interface_hide_system_status_bar_title">隱藏系統狀態列</string>
     <string name="settings_interface_hide_system_status_bar_subtitle">隱藏 Android 狀態列和通知圖示。從頂部向下滑動即可顯示</string>
     <string name="settings_interface_screen_orientation_title">螢幕方向</string>
+    <string name="settings_interface_launcher_frame_rate_title">影格率</string>
+    <string name="settings_interface_launcher_frame_rate_subtitle">螢幕重繪的頻率。高 使用面板支援的最高頻率，更耗電。</string>
+    <string name="settings_interface_launcher_frame_rate_high">高</string>
+    <string name="settings_interface_launcher_frame_rate_device_default">裝置預設</string>
     <string name="settings_interface_screen_orientation_subtitle">無論裝置是否鎖定旋轉，都讓 Argosy 和內建遊戲保持同一方向</string>
     <string name="settings_interface_screen_orientation_auto">自動</string>
     <string name="settings_interface_screen_orientation_landscape">橫向</string>

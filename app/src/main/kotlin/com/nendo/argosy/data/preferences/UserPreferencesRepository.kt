@@ -405,11 +405,6 @@ class UserPreferencesRepository @Inject constructor(
     suspend fun setScreenOrientation(mode: ScreenOrientationMode) = displayPrefs.setScreenOrientation(mode)
     suspend fun setLauncherFrameRate(mode: LauncherFrameRate) = displayPrefs.setLauncherFrameRate(mode)
 
-    /**
-     * The launcher's frame-rate vote. It is read off the display preferences rather than carried on
-     * [UserPreferences]: that class is at the register limit for its default-argument constructor,
-     * and one more field pushes the generated call past what the verifier accepts.
-     */
     val launcherFrameRate: Flow<LauncherFrameRate> = displayPrefs.launcherFrameRate
 
     suspend fun currentLauncherFrameRate(): LauncherFrameRate = launcherFrameRate.first()

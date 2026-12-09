@@ -4327,6 +4327,10 @@
     <string name="settings_interface_screen_orientation_portrait">Retrato</string>
     <string name="settings_interface_screen_orientation_subtitle">Mantém o Argosy e os jogos embutidos em uma só orientação, independentemente do bloqueio de rotação do dispositivo</string>
     <string name="settings_interface_screen_orientation_title">Orientação da tela</string>
+    <string name="settings_interface_launcher_frame_rate_title">Taxa de quadros</string>
+    <string name="settings_interface_launcher_frame_rate_subtitle">Com que frequência a tela é redesenhada. Alta usa a taxa mais rápida do painel e gasta bateria.</string>
+    <string name="settings_interface_launcher_frame_rate_high">Alta</string>
+    <string name="settings_interface_launcher_frame_rate_device_default">Padrão do dispositivo</string>
     <string name="settings_storage_game_source_local_only">Somente local</string>
     <string name="settings_storage_games_local_only_title">Somente local</string>
     <string name="settings_storage_local_only_empty_message">Jogos neste dispositivo que o RomM não possui aparecem aqui com seu tamanho e local.</string>

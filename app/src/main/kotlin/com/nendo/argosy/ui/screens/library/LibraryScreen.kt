@@ -334,8 +334,6 @@ fun LibraryScreen(
     val siblingChoiceOpen = viewModel.siblingChoiceState.collectAsState().value != null
     val showAnyOverlay = uiState.showFilterMenu || uiState.showQuickMenu || uiState.showAddToCollectionModal || uiState.syncOverlayState != null || uiState.discPickerState != null || uiState.variantPickerState != null || uiState.memcardPickerState != null || siblingChoiceOpen
     val modalBlur by animateModalBlur(showAnyOverlay)
-    // Whole dp: the blur is a full-screen render effect, so a radius that moves in fractions
-    // re-runs it every frame of the spring for a difference nobody can see.
     val modalBlurDp = if (modalBlur.value == 0f) 0.dp else modalBlur.value.roundToInt().dp
 
     val swipeThreshold = with(LocalDensity.current) { 50.dp.toPx() }

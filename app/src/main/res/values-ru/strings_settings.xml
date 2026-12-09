@@ -167,6 +167,10 @@
     <string name="settings_interface_hide_system_status_bar_title">Скрывать системную строку состояния</string>
     <string name="settings_interface_hide_system_status_bar_subtitle">Скрывает строку состояния Android и значки уведомлений. Проведите сверху вниз, чтобы показать её</string>
     <string name="settings_interface_screen_orientation_title">Ориентация экрана</string>
+    <string name="settings_interface_launcher_frame_rate_title">Частота кадров</string>
+    <string name="settings_interface_launcher_frame_rate_subtitle">Как часто экран перерисовывается. Высокая использует самую быструю частоту панели и расходует батарею.</string>
+    <string name="settings_interface_launcher_frame_rate_high">Высокая</string>
+    <string name="settings_interface_launcher_frame_rate_device_default">По умолчанию</string>
     <string name="settings_interface_screen_orientation_subtitle">Держит Argosy и встроенные игры в одной ориентации независимо от блокировки поворота устройства</string>
     <string name="settings_interface_screen_orientation_auto">Авто</string>
     <string name="settings_interface_screen_orientation_landscape">Альбомная</string>

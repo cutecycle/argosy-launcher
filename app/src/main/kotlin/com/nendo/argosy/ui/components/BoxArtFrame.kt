@@ -123,10 +123,6 @@ fun Modifier.boxArtFrame(
         }
         .then(
             if (showOuterEffect) {
-                // drawWithCache, not drawBehind: the paint and its blur filter are built once per
-                // size and effect instead of once per frame, which is what a focus animation or a
-                // shine sweep would otherwise pay at 60fps. Only the shine's shader has to be
-                // rebuilt per draw, because its position moves.
                 Modifier.drawWithCache {
                     val cornerRadius = if (shapeOverride != null) {
                         size.minDimension / 2f

@@ -499,10 +499,6 @@ private fun StubCover(gameTitle: String, useSolidStub: Boolean) {
     }
 }
 
-/**
- * The running line for [gameId], reading the running-games local here rather than in the card body
- * so a running-games poll recomposes this overlay instead of every card in the grid.
- */
 @Composable
 private fun BoxScope.RunningMarkOverlay(
     gameId: Long,

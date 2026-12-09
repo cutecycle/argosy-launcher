@@ -477,7 +477,6 @@ class ArgosyActivity : ComponentActivity() {
         savedPadSeatsPublisher.onLauncherResumed()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) pointerGuard.onInFrontChanged(true)
         systemBars.apply()
-        // A stopped window comes back with its frame-rate vote cleared.
         reapplyFrameRateVote(launcherFrameRate)
         if (::dualScreenManager.isInitialized) {
             dualScreenManager.notifyUserActivity("mainResume")

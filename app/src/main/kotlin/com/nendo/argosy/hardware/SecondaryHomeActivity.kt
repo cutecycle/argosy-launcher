@@ -297,7 +297,6 @@ class SecondaryHomeActivity :
         if (releaseUnsupportedDisplay()) return
         applyDockedOrientation()
         systemBars.apply()
-        // A stopped window comes back with its frame-rate vote cleared.
         reapplyFrameRateVote(launcherFrameRate)
         if (!::dsm.isInitialized) return
         dsm.notifyUserActivity("companionResume")

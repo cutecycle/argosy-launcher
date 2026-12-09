@@ -18,16 +18,12 @@ import coil.request.ImageRequest
 import com.nendo.argosy.ui.theme.Dimens
 import com.nendo.argosy.ui.theme.LocalLauncherTheme
 
-/** The width a backdrop is decoded at before it is stretched over the screen. */
 private const val BACKDROP_DECODE_WIDTH = 640
 private const val BACKDROP_DECODE_HEIGHT = 360
 
 /**
  * A game's art blurred behind a screen, under a scrim that keeps the screen's text readable.
  * Draws the scrim alone when [imagePath] is null.
- *
- * The blur is baked into the request by [backdropBlur] rather than applied with `Modifier.blur`,
- * which would re-run at full screen size on every draw.
  */
 @Composable
 fun GameArtBackdrop(imagePath: String?, modifier: Modifier = Modifier) {
@@ -56,10 +52,8 @@ fun GameArtBackdrop(imagePath: String?, modifier: Modifier = Modifier) {
 /**
  * Any image [model] Coil can load, blurred under the same scrim as [GameArtBackdrop]; the scrim
  * alone when [model] is null. [strength] scales the blur and the scrim together, from the image as
- * it is at 0 to the full backdrop at 1.
- *
- * [liveBlur] applies the blur with `Modifier.blur` instead of expecting the caller to have baked
- * it, for a model that is not a request this file can decorate.
+ * it is at 0 to the full backdrop at 1. [liveBlur] applies the blur with `Modifier.blur` instead of
+ * expecting the caller to have baked it.
  */
 @Composable
 fun BlurredBackdrop(

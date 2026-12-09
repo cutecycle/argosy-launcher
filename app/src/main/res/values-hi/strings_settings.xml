@@ -164,6 +164,10 @@
     <string name="settings_interface_hide_system_status_bar_title">सिस्टम स्टेटस बार छिपाएँ</string>
     <string name="settings_interface_hide_system_status_bar_subtitle">Android का स्टेटस बार और सूचना आइकन छिपाता है। दिखाने के लिए ऊपर से नीचे स्वाइप करें</string>
     <string name="settings_interface_screen_orientation_title">स्क्रीन ओरिएंटेशन</string>
+    <string name="settings_interface_launcher_frame_rate_title">फ़्रेम दर</string>
+    <string name="settings_interface_launcher_frame_rate_subtitle">स्क्रीन कितनी बार फिर से बनती है। उच्च पैनल की सबसे तेज़ दर इस्तेमाल करता है और बैटरी खर्च करता है।</string>
+    <string name="settings_interface_launcher_frame_rate_high">उच्च</string>
+    <string name="settings_interface_launcher_frame_rate_device_default">डिफ़ॉल्ट डिवाइस</string>
     <string name="settings_interface_screen_orientation_subtitle">डिवाइस के रोटेशन लॉक से अलग, Argosy और बिल्ट-इन गेम को एक ही ओरिएंटेशन में रखता है</string>
     <string name="settings_interface_screen_orientation_auto">ऑटो</string>
     <string name="settings_interface_screen_orientation_landscape">लैंडस्केप</string>

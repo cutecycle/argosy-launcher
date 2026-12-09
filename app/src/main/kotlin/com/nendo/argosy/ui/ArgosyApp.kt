@@ -1336,9 +1336,6 @@ fun ArgosyApp(
                     com.nendo.argosy.ui.theme.LocalMotionTier.current,
                     Motion.blurRadiusDrawer
                 )
-                // Whole dp, not the raw product: the blur is a full-screen render effect, and a
-                // radius that moves in fractions of a dp re-runs it on every frame of the drag for
-                // a difference nobody can see. Rounding drops that to one re-blur per dp.
                 val drawerBlur = (drawerBlurProgress * drawerBlurRadius.value).roundToInt().dp
                 val quickMenuBlur by androidx.compose.animation.core.animateDpAsState(
                     targetValue = if (quickMenuState.isVisible) drawerBlurRadius else 0.dp,
