@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -130,7 +129,7 @@ internal fun UnbadgedBoxArtBorder(
         innerEffect = boxArtStyle.innerEffect,
         innerEffectWidth = boxArtStyle.innerEffectThicknessPx
     )
-    val sweepOffset by rememberShineSweep(boxArtStyle.innerEffect == BoxArtInnerEffect.SHINE)
+    val sweepOffset = rememberShineSweep(boxArtStyle.innerEffect == BoxArtInnerEffect.SHINE)
 
     when (boxArtStyle.borderStyle) {
         BoxArtBorderStyle.GLASS -> GlassBorderOverlay(
@@ -161,7 +160,7 @@ internal fun GlassBorderOverlay(
     imageModel: Any?,
     geometry: BoxArtGeometry,
     glassColorFilter: ColorFilter?,
-    sweepOffset: Float
+    sweepOffset: State<Float>
 ) {
     val combinedShape = GlassCombinedShape(
         outerCornerRadius = geometry.outerCornerRadiusPx,
@@ -202,7 +201,7 @@ internal fun GradientBorderOverlay(
     gradientColors: Pair<Color, Color>,
     gradientBorderProgress: Float,
     geometry: BoxArtGeometry,
-    sweepOffset: Float
+    sweepOffset: State<Float>
 ) {
     val neutralColor = if (isSystemInDarkTheme()) {
         Color.Black.copy(alpha = 0.5f)
@@ -245,7 +244,7 @@ private fun InnerEffect(
     innerEffectShape: InnerEffectShape,
     imageModel: Any?,
     glassColorFilter: ColorFilter?,
-    sweepOffset: Float
+    sweepOffset: State<Float>
 ) {
     when (geometry.innerEffect) {
         BoxArtInnerEffect.GLASS -> if (imageModel != null) {
@@ -353,14 +352,14 @@ private fun StrokeInnerEffect(
 }
 
 @Composable
-private fun ShineInnerEffect(sweepOffset: Float) {
+private fun ShineInnerEffect(sweepOffset: State<Float>) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .drawBehind {
                 val diagonal = kotlin.math.sqrt(size.width * size.width + size.height * size.height)
                 val sweepWidth = diagonal * 0.4f
-                val progress = sweepOffset * (diagonal + sweepWidth) - sweepWidth
+                val progress = sweepOffset.value * (diagonal + sweepWidth) - sweepWidth
                 val startX = progress * 0.85f
                 val startY = progress * 0.5f - size.height * 0.2f
                 drawRect(

@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -268,7 +269,7 @@ fun GameCard(
             effectiveBadgePosition = effectiveBadgePosition
         )
 
-        val sweepOffset by rememberShineSweep(
+        val sweepOffset = rememberShineSweep(
             innerEffect == BoxArtInnerEffect.SHINE && (useGlassBorder || useGradientBorder)
         )
 
@@ -436,7 +437,7 @@ private fun CoverContent(
     gradientColors: Pair<Color, Color>?,
     borderColor: Color,
     geometry: BoxArtGeometry,
-    sweepOffset: Float,
+    sweepOffset: State<Float>,
     onCoverLoaded: ((Long, Bitmap) -> Unit)?,
     onCoverLoadFailed: (Long, String) -> Unit
 ) {

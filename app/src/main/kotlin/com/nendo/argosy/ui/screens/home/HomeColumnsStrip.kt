@@ -168,7 +168,7 @@ private fun ColumnGlassBorder(item: HomeRowItem, accent: Color) {
         innerEffect = boxArtStyle.innerEffect,
         innerEffectWidth = boxArtStyle.innerEffectThicknessPx
     )
-    val sweepOffset by rememberShineSweep(boxArtStyle.innerEffect == BoxArtInnerEffect.SHINE)
+    val sweepOffset = rememberShineSweep(boxArtStyle.innerEffect == BoxArtInnerEffect.SHINE)
     GlassBorderOverlay(
         imageModel = rememberFileImageModel(path),
         geometry = geometry,
