@@ -37,6 +37,7 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -364,7 +365,7 @@ private fun HomeColumnCard(
         } else {
             if (isFocused) focusedBackground(item, heroFrame) else HomeColumnHero(item, heroFrame)
         }
-        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = dim)))
+        Box(Modifier.matchParentSize().drawBehind { drawRect(Color.Black, alpha = dim) })
         if (glassBorder) ColumnGlassBorder(item, accent)
         if (sliver) return@Box
         if (download.isShown) {
@@ -381,16 +382,14 @@ private fun HomeColumnCard(
                 .height(height * ComponentDefaults.HomeColumns.topScrimHeightRatio)
                 .background(TopScrimBrush)
         )
-        if (footerShown > 0f) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(height * ComponentDefaults.HomeColumns.bottomScrimHeightRatio)
-                    .graphicsLayer { alpha = footerShown }
-                    .background(BottomScrimBrush)
-            )
-        }
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(height * ComponentDefaults.HomeColumns.bottomScrimHeightRatio)
+                .graphicsLayer { alpha = footerShown }
+                .background(BottomScrimBrush)
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -417,22 +416,20 @@ private fun HomeColumnCard(
                 )
             }
         }
-        if (footerShown > 0f) {
-            ColumnFooter(
-                column = column,
-                item = item,
-                shown = footerShown,
-                coverWidth = width * ComponentDefaults.HomeColumns.coverWidthRatio,
-                showCover = !compactSide,
-                secondary = secondary,
-                friends = friendsFor((item as? HomeRowItem.Game)?.game),
-                onCoverLoadFailed = onCoverLoadFailed,
-                onCoverLoaded = onCoverLoaded,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(Dimens.spacingSm)
-            )
-        }
+        ColumnFooter(
+            column = column,
+            item = item,
+            shown = { footerShown },
+            coverWidth = width * ComponentDefaults.HomeColumns.coverWidthRatio,
+            showCover = !compactSide,
+            secondary = secondary,
+            friends = friendsFor((item as? HomeRowItem.Game)?.game),
+            onCoverLoadFailed = onCoverLoadFailed,
+            onCoverLoaded = onCoverLoaded,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(Dimens.spacingSm)
+        )
         if (isFocused && showStepControls && column.items.size > 1) {
             StepControls(
                 count = column.items.size,
@@ -507,7 +504,7 @@ private fun PlatformColumnTitle(label: HomeColumnLabel.Platform, widthSlack: Dp)
 private fun ColumnFooter(
     column: HomeColumnUi,
     item: HomeRowItem,
-    shown: Float,
+    shown: () -> Float,
     coverWidth: Dp,
     showCover: Boolean,
     secondary: Color,
@@ -525,13 +522,13 @@ private fun ColumnFooter(
                 modifier = Modifier
                     .width(coverWidth)
                     .graphicsLayer {
-                        alpha = shown
-                        translationY = (1f - shown) * size.height / 2f
+                        alpha = shown()
+                        translationY = (1f - shown()) * size.height / 2f
                     }
             )
             Spacer(Modifier.width(Dimens.spacingSm))
         }
-        Column(Modifier.weight(1f).graphicsLayer { alpha = shown }) {
+        Column(Modifier.weight(1f).graphicsLayer { alpha = shown() }) {
             Text(
                 text = when (item) {
                     is HomeRowItem.Game -> item.game.title
