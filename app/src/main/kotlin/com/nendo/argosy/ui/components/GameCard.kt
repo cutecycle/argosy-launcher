@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
@@ -119,11 +120,8 @@ fun GameCard(
         animationSpec = Motion.focusSpring,
         label = "saturation"
     )
-    val saturationColorFilter = remember(saturation) {
-        if (saturation < 1f) {
-            ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
-        } else null
-    }
+    val saturationPaint = remember { Paint() }
+    val saturationMatrix = remember { ColorMatrix() }
 
     val borderColor = MaterialTheme.colorScheme.primary
 
@@ -290,13 +288,28 @@ fun GameCard(
         }
 
         val coverBody: @Composable () -> Unit = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithContent {
+                        val value = saturation
+                        if (value < 1f) {
+                            saturationMatrix.setToSaturation(value)
+                            saturationPaint.colorFilter = ColorFilter.colorMatrix(saturationMatrix)
+                            drawContext.canvas.saveLayer(Rect(Offset.Zero, size), saturationPaint)
+                            this@drawWithContent.drawContent()
+                            drawContext.canvas.restore()
+                        } else {
+                            this@drawWithContent.drawContent()
+                        }
+                    }
+            ) {
             when (route) {
                 BoxArtRoute.SPINE_RENDER, BoxArtRoute.BOX_3D_IMAGE -> box3dBody {
                     AsyncImage(
                         model = rememberCoverImageRequest(box3dImagePath, coverWidthPx, coverHeightPx),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        colorFilter = saturationColorFilter,
                         modifier = Modifier.fillMaxSize(),
                         onError = {
                             failedRoutes = failedRoutes + BoxArtRoute.BOX_3D_IMAGE
@@ -310,7 +323,6 @@ fun GameCard(
                     coverWidthPx = coverWidthPx,
                     coverHeightPx = coverHeightPx,
                     downloadIndicator = downloadIndicator,
-                    saturationColorFilter = saturationColorFilter,
                     useGlassBorder = useGlassBorder,
                     glassBorderTintAlpha = boxArtStyle.glassBorderTintAlpha,
                     hasGradientColors = hasGradientColors,
@@ -330,6 +342,7 @@ fun GameCard(
                     gameTitle = game.title,
                     useSolidStub = boxArtStyle.borderStyle == BoxArtBorderStyle.SOLID
                 )
+            }
             }
         }
 
@@ -430,7 +443,6 @@ private fun CoverContent(
     coverWidthPx: Int,
     coverHeightPx: Int,
     downloadIndicator: GameDownloadIndicator,
-    saturationColorFilter: ColorFilter?,
     useGlassBorder: Boolean,
     glassBorderTintAlpha: Float,
     hasGradientColors: Boolean,
@@ -456,7 +468,7 @@ private fun CoverContent(
             model = imageData,
             contentDescription = game.title,
             contentScale = ContentScale.Crop,
-            colorFilter = saturationColorFilter,
+            colorFilter = null,
             modifier = Modifier.fillMaxSize(),
             onSuccess = { state ->
                 val bitmap = (state.result.drawable as? BitmapDrawable)?.bitmap
