@@ -104,6 +104,7 @@ case "$provider" in
   cursor) cli="cursor-agent"; cli_path_var="TAKT_CURSOR_CLI_PATH" ;;
   copilot) cli="copilot"; cli_path_var="TAKT_COPILOT_CLI_PATH" ;;
   kiro) cli="kiro-cli"; cli_path_var="TAKT_KIRO_CLI_PATH" ;;
+  pi) cli="pi"; cli_path_var="TAKT_PI_CLI_PATH" ;;
   *)
     echo "Provider '$provider' does not run a local agent CLI. Use claude, codex, cursor, copilot or kiro." >&2
     exit 2
