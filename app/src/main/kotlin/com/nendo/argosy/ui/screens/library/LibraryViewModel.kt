@@ -404,6 +404,9 @@ private const val TAG = "LibraryVM"
 private const val MIN_SECTION_RAIL_LABELS = 3
 private const val COMPANION_EMPTY_FOCUS_SETTLE_MS = 150L
 
+/** The grid position a rebuilt library surface resumes from. */
+data class GridScroll(val index: Int = 0, val offset: Int = 0)
+
 sealed class LibraryEvent {
     data class LaunchIntent(val intent: Intent) : LibraryEvent()
     data object OpenSearchKeyboard : LibraryEvent()
@@ -471,6 +474,18 @@ class LibraryViewModel @Inject constructor(
 
     val downloadIndicators: StateFlow<Map<Long, com.nendo.argosy.ui.screens.home.GameDownloadIndicator>> =
         downloadIndicatorSource.indicators
+
+    /**
+     * Where the game grid was left. The screen owns the LazyGridState, but a state that lives in
+     * the composition is lost whenever the surface is rebuilt, and a download rebuilds it. The
+     * screen reports every settled position here and seeds its grid from it.
+     */
+    private val _gridScroll = MutableStateFlow(GridScroll())
+    val gridScroll: StateFlow<GridScroll> = _gridScroll.asStateFlow()
+
+    fun rememberGridScroll(index: Int, offset: Int) {
+        _gridScroll.value = GridScroll(index, offset)
+    }
 
     private val _events = MutableSharedFlow<LibraryEvent>()
     val events: SharedFlow<LibraryEvent> = _events.asSharedFlow()

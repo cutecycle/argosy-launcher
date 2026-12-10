@@ -199,7 +199,16 @@ fun LibraryScreen(
         coverPath = uiState.focusedGame?.coverPath
     )
     val initialGridIndex = remember { viewModel.gameIndexToGridIndex(uiState.focusedIndex) }
-    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = initialGridIndex)
+    val restoredScroll = remember { viewModel.gridScroll.value }
+    val gridState = rememberLazyGridState(
+        initialFirstVisibleItemIndex = restoredScroll.index.takeIf { it > 0 } ?: initialGridIndex,
+        initialFirstVisibleItemScrollOffset = restoredScroll.offset
+    )
+    var restoreConsumed by remember { mutableStateOf(restoredScroll.index <= 0) }
+    LaunchedEffect(gridState) {
+        snapshotFlow { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) -> viewModel.rememberGridScroll(index, offset) }
+    }
     val platformGridState = rememberLazyGridState()
 
     LaunchedEffect(initialPlatformId) {
@@ -250,6 +259,10 @@ fun LibraryScreen(
 
     val reduced = reducedMotion()
     LaunchedEffect(uiState.focusedIndex, uiState.lastFocusMove) {
+        if (!restoreConsumed) {
+            restoreConsumed = true
+            if (restoredScroll.index > 0) return@LaunchedEffect
+        }
         if (uiState.lastFocusMove == null || uiState.games.isEmpty()) return@LaunchedEffect
         gridState.animateScrollToItemCentered(
             viewModel.gameIndexToGridIndex(uiState.focusedIndex),
