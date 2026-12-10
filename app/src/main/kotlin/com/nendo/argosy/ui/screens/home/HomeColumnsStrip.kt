@@ -92,6 +92,14 @@ import kotlin.math.floor
 
 private val ColumnsFocus = FocusIndicators(halo = true)
 
+private val TopScrimBrush = Brush.verticalGradient(
+    listOf(Color.Black.copy(alpha = ComponentDefaults.HomeColumns.topScrimAlpha), Color.Transparent)
+)
+
+private val BottomScrimBrush = Brush.verticalGradient(
+    listOf(Color.Transparent, Color.Black.copy(alpha = ComponentDefaults.HomeColumns.bottomScrimAlpha))
+)
+
 /**
  * The art behind one column, sized to the column and framed on its subject by [frame]. The focused
  * column draws its background through the strip's `focusedBackground` slot, which defaults to this.
@@ -372,11 +380,7 @@ private fun HomeColumnCard(
             Modifier
                 .fillMaxWidth()
                 .height(height * ComponentDefaults.HomeColumns.topScrimHeightRatio)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = ComponentDefaults.HomeColumns.topScrimAlpha), Color.Transparent)
-                    )
-                )
+                .background(TopScrimBrush)
         )
         if (footerShown > 0f) {
             Box(
@@ -385,11 +389,7 @@ private fun HomeColumnCard(
                     .fillMaxWidth()
                     .height(height * ComponentDefaults.HomeColumns.bottomScrimHeightRatio)
                     .graphicsLayer { alpha = footerShown }
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = ComponentDefaults.HomeColumns.bottomScrimAlpha))
-                        )
-                    )
+                    .background(BottomScrimBrush)
             )
         }
         Row(
