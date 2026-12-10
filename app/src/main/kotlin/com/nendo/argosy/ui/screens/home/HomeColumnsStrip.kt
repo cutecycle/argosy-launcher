@@ -87,8 +87,6 @@ import com.nendo.argosy.ui.theme.generated.ComponentDefaults
 import com.nendo.argosy.ui.theme.motionSpec
 import com.nendo.argosy.ui.util.clickableNoFocus
 import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.floor
 
 private val ColumnsFocus = FocusIndicators(halo = true)
 
@@ -228,7 +226,7 @@ internal fun HomeColumnsStrip(
         val size = state.columns.size
         val slotsShown = if (state.wraps) {
             val half = slots / 2 + 1
-            (floor(animatedPosition).toInt() - half..ceil(animatedPosition).toInt() + half).map { k ->
+            (state.position - half..state.position + half).map { k ->
                 ColumnSlot(k, k.mod(size), k - animatedPosition, k - state.position, abs(k - state.position) > slots / 2)
             }
         } else {
@@ -240,7 +238,6 @@ internal fun HomeColumnsStrip(
             key(slot.key) {
                 val column = state.columns[slot.columnIndex]
                 val isFocused = slot.fromFocus == 0
-                val x = with(density) { (geometry.startOf(slot.offset)).dp.roundToPx() }
                 HomeColumnCard(
                     column = column,
                     itemIndex = state.itemIndexOf(column),
@@ -263,7 +260,9 @@ internal fun HomeColumnsStrip(
                     focusedBackground = focusedBackground,
                     downloadIndicatorFor = downloadIndicatorFor,
                     modifier = Modifier
-                        .offset { IntOffset(x, 0) }
+                        .offset {
+                            IntOffset(with(density) { geometry.startOf(slot.offset).dp.roundToPx() }, 0)
+                        }
                         .graphicsLayer {
                             translationX = pushDirection * takeoverProgress() *
                                 geometry.pushTravel(slot.fromFocus, maxWidth.value).dp.toPx()
