@@ -331,6 +331,9 @@ private fun HomeColumnCard(
     val item = column.items.getOrNull(itemIndex) ?: return
     val widthProgress: () -> Float = { geometry.widthProgressAt(offset()) }
     val heroSizePx = with(LocalDensity.current) { height.roundToPx() }
+    val settledWidthPx = with(LocalDensity.current) {
+        geometry.widthAt(if (isFocused) 0f else 1f).dp.roundToPx()
+    }
     val theme = LocalArgosyTheme.current
     val boxArtStyle = LocalBoxArtStyle.current
     val shape = RoundedCornerShape(Dimens.radiusPanel)
@@ -433,6 +436,7 @@ private fun HomeColumnCard(
                 column = column,
                 accent = if (isFocused && showFocus) theme.focusAccent else Color.White,
                 secondary = secondary,
+                settledWidthPx = settledWidthPx,
                 modifier = Modifier.weight(1f)
             )
             val running = LocalRunningGames.current
@@ -478,12 +482,13 @@ private fun ColumnLabel(
     column: HomeColumnUi,
     accent: Color,
     secondary: Color,
+    settledWidthPx: Int,
     modifier: Modifier = Modifier
 ) {
     Column(modifier) {
         val platform = column.label as? HomeColumnLabel.Platform
         if (platform != null) {
-            PlatformColumnTitle(label = platform)
+            PlatformColumnTitle(label = platform, settledWidthPx = settledWidthPx)
         } else {
             Text(
                 text = homeColumnTitle(column),
@@ -506,25 +511,21 @@ private fun ColumnLabel(
 }
 
 @Composable
-private fun PlatformColumnTitle(label: HomeColumnLabel.Platform) {
+private fun PlatformColumnTitle(label: HomeColumnLabel.Platform, settledWidthPx: Int) {
     val style = MaterialTheme.typography.titleSmall
     val measurer = rememberTextMeasurer()
-    BoxWithConstraints {
-        val settledPx = with(LocalDensity.current) { maxWidth.roundToPx() }
-        val bounded = constraints.hasBoundedWidth
-        val name = remember(measurer, style, settledPx, label) {
-            platformLabel(label.name, label.shortName) {
-                !bounded || measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= settledPx
-            }
+    val name = remember(measurer, style, settledWidthPx, label) {
+        platformLabel(label.name, label.shortName) {
+            measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= settledWidthPx
         }
-        Text(
-            text = name,
-            style = style,
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
+    Text(
+        text = name,
+        style = style,
+        color = Color.White,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
 }
 
 @Composable
