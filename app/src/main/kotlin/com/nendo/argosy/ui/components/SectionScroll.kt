@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 
-private const val FAR_JUMP_VIEWPORTS = 2
+private const val FAR_JUMP_VIEWPORTS = 1
 
 @Composable
 private fun footerOverlapPx(): Int {

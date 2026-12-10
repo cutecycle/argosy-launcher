@@ -246,8 +246,17 @@ class GradientExtractionDelegate @Inject constructor(
         val startIndex = (focusedIndex - buffer).coerceAtLeast(0)
         val endIndex = (focusedIndex + buffer).coerceAtMost(requests.size - 1)
 
-        val gamesToLoad = requests.subList(startIndex, endIndex + 1)
-            .filter { it.coverPath != null && !hasGradient(it.gameId) }
+        extractForWindow(scope, requests.subList(startIndex, endIndex + 1))
+    }
+
+    /**
+     * [extractForVisibleGames] for a caller that has already sliced the window, so a library of
+     * thousands of games does not map the whole list on the main thread to use a dozen of it.
+     */
+    fun extractForWindow(scope: CoroutineScope, window: List<GameGradientRequest>) {
+        if (window.isEmpty()) return
+
+        val gamesToLoad = window.filter { it.coverPath != null && !hasGradient(it.gameId) }
 
         if (gamesToLoad.isEmpty()) return
 

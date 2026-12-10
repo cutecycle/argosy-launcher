@@ -1024,12 +1024,15 @@ class LibraryViewModel @Inject constructor(
     }
 
     private fun extractGradientsForVisibleGames(focusedIndex: Int) {
-        val games = _uiState.value.games
-        if (games.isEmpty() || _uiState.value.isListLayout) return
-        val cols = _uiState.value.columnsCount
-        val buffer = cols * 3
-        val requests = games.map { GameGradientRequest(it.id, it.coverPath) }
-        gradientExtractionDelegate.extractForVisibleGames(viewModelScope, requests, focusedIndex, buffer)
+        val state = _uiState.value
+        val games = state.games
+        if (games.isEmpty() || state.isListLayout) return
+        val buffer = state.columnsCount * 3
+        val start = (focusedIndex - buffer).coerceAtLeast(0)
+        val end = (focusedIndex + buffer).coerceAtMost(games.size - 1)
+        if (start > end) return
+        val window = games.subList(start, end + 1).map { GameGradientRequest(it.id, it.coverPath) }
+        gradientExtractionDelegate.extractForWindow(viewModelScope, window)
     }
 
     private fun loadPlatforms() {
