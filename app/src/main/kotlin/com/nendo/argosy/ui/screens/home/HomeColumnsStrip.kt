@@ -105,19 +105,27 @@ private val BottomScrimBrush = Brush.verticalGradient(
 )
 
 /**
- * The art behind one column, sized to the column and framed on its subject by [spec] and the
- * column's current width fraction. The focused column draws its background through the strip's
- * `focusedBackground` slot, which defaults to this.
+ * The art behind one column, framed on its subject by [spec] and the column's current width
+ * fraction. The focused column draws its background through the strip's `focusedBackground` slot,
+ * which defaults to this.
+ *
+ * [requestSizePx] is the column height, passed in rather than measured, because a BoxWithConstraints
+ * here would re-subcompose on every frame of a scroll: the card's width is what changes, and a
+ * subcomposition keyed on constraints sees that as a new constraint set.
  */
 @Composable
-fun BoxScope.HomeColumnHero(item: HomeRowItem, spec: HeroFocusSpec, widthProgress: () -> Float) {
-    BoxWithConstraints(Modifier.matchParentSize()) {
-        val heightPx = with(LocalDensity.current) { maxHeight.roundToPx() }
+fun BoxScope.HomeColumnHero(
+    item: HomeRowItem,
+    spec: HeroFocusSpec,
+    widthProgress: () -> Float,
+    requestSizePx: Int
+) {
+    Box(Modifier.matchParentSize()) {
         val (path, isScreenshot) = rememberColumnHeroArt(item)
         HomeHeroArt(
             path = path,
             isScreenshot = isScreenshot,
-            requestSizePx = heightPx,
+            requestSizePx = requestSizePx,
             spec = spec,
             widthProgress = widthProgress,
             transition = alwaysCrossfade(ComponentDefaults.HomeColumns.heroCrossfadeMs)
@@ -218,7 +226,7 @@ internal fun HomeColumnsStrip(
     onStep: (Int) -> Unit,
     onCoverLoadFailed: (Long, String) -> Unit,
     onCoverLoaded: (Long, Bitmap) -> Unit,
-    focusedBackground: @Composable BoxScope.(HomeRowItem, HeroFocusSpec, () -> Float) -> Unit,
+    focusedBackground: @Composable BoxScope.(HomeRowItem, HeroFocusSpec, () -> Float, Int) -> Unit,
     downloadIndicatorFor: (HomeRowItem) -> GameDownloadIndicator,
     modifier: Modifier = Modifier,
     takeoverProgress: () -> Float = { 0f }
@@ -318,12 +326,13 @@ private fun HomeColumnCard(
     onStep: (Int) -> Unit,
     onCoverLoadFailed: (Long, String) -> Unit,
     onCoverLoaded: (Long, Bitmap) -> Unit,
-    focusedBackground: @Composable BoxScope.(HomeRowItem, HeroFocusSpec, () -> Float) -> Unit,
+    focusedBackground: @Composable BoxScope.(HomeRowItem, HeroFocusSpec, () -> Float, Int) -> Unit,
     downloadIndicatorFor: (HomeRowItem) -> GameDownloadIndicator,
     modifier: Modifier = Modifier
 ) {
     val item = column.items.getOrNull(itemIndex) ?: return
     val widthProgress: () -> Float = { geometry.widthProgressAt(offset()) }
+    val heroSizePx = with(LocalDensity.current) { height.roundToPx() }
     val theme = LocalArgosyTheme.current
     val boxArtStyle = LocalBoxArtStyle.current
     val shape = RoundedCornerShape(Dimens.radiusPanel)
@@ -383,10 +392,10 @@ private fun HomeColumnCard(
                 waveAmplitudePx = { it * ComponentDefaults.HomeColumns.waterAmplitudeRatio },
                 modifier = Modifier.matchParentSize()
             ) {
-                if (isFocused) focusedBackground(item, heroSpec, widthProgress) else HomeColumnHero(item, heroSpec, widthProgress)
+                if (isFocused) focusedBackground(item, heroSpec, widthProgress, heroSizePx) else HomeColumnHero(item, heroSpec, widthProgress, heroSizePx)
             }
         } else {
-            if (isFocused) focusedBackground(item, heroSpec, widthProgress) else HomeColumnHero(item, heroSpec, widthProgress)
+            if (isFocused) focusedBackground(item, heroSpec, widthProgress, heroSizePx) else HomeColumnHero(item, heroSpec, widthProgress, heroSizePx)
         }
         Box(Modifier.matchParentSize().drawBehind { drawRect(Color.Black, alpha = dim) })
         if (glassBorder) ColumnGlassBorder(item, accent)

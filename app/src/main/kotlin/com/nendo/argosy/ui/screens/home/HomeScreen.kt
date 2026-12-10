@@ -1128,9 +1128,9 @@ fun HomeScreen(
                             },
                             modifier = Modifier.fillMaxSize(),
                             takeoverProgress = { columnsTakeover.push },
-                            focusedBackground = { item, spec, progress ->
+                            focusedBackground = { item, spec, progress, sizePx ->
                                 launchSnapshot.heroSpec = spec
-                                HomeColumnHero(item, spec, progress)
+                                HomeColumnHero(item, spec, progress, sizePx)
                                 Box(
                                     Modifier
                                         .matchParentSize()
