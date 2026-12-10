@@ -53,7 +53,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -285,11 +284,10 @@ internal fun HomeColumnsStrip(
                     focusedBackground = focusedBackground,
                     downloadIndicatorFor = downloadIndicatorFor,
                     modifier = Modifier
-                        .offset {
-                            IntOffset(with(density) { geometry.startOf(slot.offset()).dp.roundToPx() }, 0)
-                        }
                         .graphicsLayer {
-                            translationX = pushDirection * takeoverProgress() *
+                            translationX = with(density) {
+                                geometry.startOf(slot.offset()).dp.toPx()
+                            } + pushDirection * takeoverProgress() *
                                 geometry.pushTravel(slot.fromFocus, maxWidth.value).dp.toPx()
                         }
                 )
