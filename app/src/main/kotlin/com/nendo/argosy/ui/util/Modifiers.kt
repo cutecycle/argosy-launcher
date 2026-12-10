@@ -21,32 +21,29 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import com.nendo.argosy.ui.theme.generated.MotionTokens
 
-fun Modifier.clickableNoFocus(onClick: () -> Unit): Modifier = composed {
+fun Modifier.clickableNoFocus(onClick: () -> Unit): Modifier =
     focusProperties { canFocus = false }.clickable(
-        interactionSource = remember { MutableInteractionSource() },
+        interactionSource = MutableInteractionSource(),
         indication = null,
         onClick = onClick
     )
-}
 
-fun Modifier.clickableNoFocus(enabled: Boolean, onClick: () -> Unit): Modifier = composed {
+fun Modifier.clickableNoFocus(enabled: Boolean, onClick: () -> Unit): Modifier =
     (if (enabled) focusProperties { canFocus = false } else Modifier).clickable(
         enabled = enabled,
-        interactionSource = remember { MutableInteractionSource() },
+        interactionSource = MutableInteractionSource(),
         indication = null,
         onClick = onClick
     )
-}
 
 @OptIn(ExperimentalFoundationApi::class)
-fun Modifier.clickableNoFocus(onClick: () -> Unit, onLongClick: () -> Unit): Modifier = composed {
+fun Modifier.clickableNoFocus(onClick: () -> Unit, onLongClick: () -> Unit): Modifier =
     focusProperties { canFocus = false }.combinedClickable(
-        interactionSource = remember { MutableInteractionSource() },
+        interactionSource = MutableInteractionSource(),
         indication = null,
         onClick = onClick,
         onLongClick = onLongClick
     )
-}
 
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.clickableNoFocus(
