@@ -5,7 +5,6 @@ import androidx.compose.animation.core.AnimationVector4D
 import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.nendo.argosy.data.model.HeroFocus
@@ -14,13 +13,6 @@ import com.nendo.argosy.ui.common.LocalImageCacheManager
 import com.nendo.argosy.ui.theme.Motion
 import com.nendo.argosy.ui.theme.reducedMotion
 import com.nendo.argosy.ui.theme.generated.ComponentDefaults
-
-/**
- * How the hero art behind one column is framed: the [spec] its focus is computed for, and how far
- * the column has grown, from 0 at side width to 1 at focused width.
- */
-@Immutable
-data class HomeHeroFrame(val spec: HeroFocusSpec, val widthProgress: Float)
 
 internal fun homeHeroFocusSpec(geometry: HomeColumnsGeometry, columnHeight: Float): HeroFocusSpec {
     val height = columnHeight.coerceAtLeast(1f)

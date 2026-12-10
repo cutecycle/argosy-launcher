@@ -1129,9 +1129,9 @@ fun HomeScreen(
                             },
                             modifier = Modifier.fillMaxSize(),
                             takeoverProgress = { columnsTakeover.push },
-                            focusedBackground = { item, frame ->
-                                SideEffect { focusedHeroSpec = frame.spec }
-                                HomeColumnHero(item, frame)
+                            focusedBackground = { item, spec, progress ->
+                                SideEffect { focusedHeroSpec = spec }
+                                HomeColumnHero(item, spec, progress)
                                 Box(
                                     Modifier
                                         .matchParentSize()

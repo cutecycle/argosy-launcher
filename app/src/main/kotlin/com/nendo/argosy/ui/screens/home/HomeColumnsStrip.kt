@@ -5,6 +5,7 @@ import android.graphics.drawable.BitmapDrawable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -50,15 +52,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import coil.compose.AsyncImage
+import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import coil.transition.Transition
 import com.nendo.argosy.R
+import com.nendo.argosy.data.model.HeroFocusSpec
 import com.nendo.argosy.data.social.FriendActivity
 import com.nendo.argosy.domain.model.HomeColumnLabel
 import com.nendo.argosy.ui.common.LocalRunningGames
@@ -100,11 +105,12 @@ private val BottomScrimBrush = Brush.verticalGradient(
 )
 
 /**
- * The art behind one column, sized to the column and framed on its subject by [frame]. The focused
- * column draws its background through the strip's `focusedBackground` slot, which defaults to this.
+ * The art behind one column, sized to the column and framed on its subject by [spec] and the
+ * column's current width fraction. The focused column draws its background through the strip's
+ * `focusedBackground` slot, which defaults to this.
  */
 @Composable
-fun BoxScope.HomeColumnHero(item: HomeRowItem, frame: HomeHeroFrame) {
+fun BoxScope.HomeColumnHero(item: HomeRowItem, spec: HeroFocusSpec, widthProgress: () -> Float) {
     BoxWithConstraints(Modifier.matchParentSize()) {
         val heightPx = with(LocalDensity.current) { maxHeight.roundToPx() }
         val (path, isScreenshot) = rememberColumnHeroArt(item)
@@ -112,7 +118,8 @@ fun BoxScope.HomeColumnHero(item: HomeRowItem, frame: HomeHeroFrame) {
             path = path,
             isScreenshot = isScreenshot,
             requestSizePx = heightPx,
-            frame = frame,
+            spec = spec,
+            widthProgress = widthProgress,
             transition = alwaysCrossfade(ComponentDefaults.HomeColumns.heroCrossfadeMs)
         )
     }
@@ -123,7 +130,8 @@ internal fun HomeHeroArt(
     path: String?,
     isScreenshot: Boolean,
     requestSizePx: Int,
-    frame: HomeHeroFrame,
+    spec: HeroFocusSpec,
+    widthProgress: () -> Float,
     transition: Transition.Factory
 ) {
     val sizePx = requestSizePx.coerceAtLeast(1)
@@ -137,21 +145,29 @@ internal fun HomeHeroArt(
             .apply { if (isScreenshot) stackedScreenshotBackdrop() }
             .build()
     }
-    val focus = rememberHeroFocus(path, frame.spec)
-    val x = mixHero(focus.narrowX, focus.wideX, frame.widthProgress)
-    val zoom = mixHero(1f, focus.zoom, frame.widthProgress)
+    val focus = rememberHeroFocus(path, spec)
     if (model == null) return
-    AsyncImage(
-        model = request,
+    val painter = rememberAsyncImagePainter(model = request)
+    val intrinsic = painter.intrinsicSize
+    Image(
+        painter = painter,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        alignment = BiasAlignment(x, focus.y),
+        alignment = Alignment.Center,
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
+                val progress = widthProgress()
+                val x = mixHero(focus.narrowX, focus.wideX, progress)
+                val zoom = mixHero(1f, focus.zoom, progress)
+                val sourceWidth = intrinsic.width.takeIf { it > 0f } ?: size.width
+                val sourceHeight = intrinsic.height.takeIf { it > 0f } ?: size.height
+                val cover = maxOf(size.width / sourceWidth, size.height / sourceHeight)
+                translationX = -x * (sourceWidth * cover - size.width) / 2f
+                translationY = -focus.y * (sourceHeight * cover - size.height) / 2f
                 scaleX = zoom
                 scaleY = zoom
-                transformOrigin = TransformOrigin((1f + x) / 2f, (1f + focus.y) / 2f)
+                transformOrigin = TransformOrigin(0.5f, 0.5f)
             }
     )
 }
@@ -202,7 +218,7 @@ internal fun HomeColumnsStrip(
     onStep: (Int) -> Unit,
     onCoverLoadFailed: (Long, String) -> Unit,
     onCoverLoaded: (Long, Bitmap) -> Unit,
-    focusedBackground: @Composable BoxScope.(HomeRowItem, HomeHeroFrame) -> Unit,
+    focusedBackground: @Composable BoxScope.(HomeRowItem, HeroFocusSpec, () -> Float) -> Unit,
     downloadIndicatorFor: (HomeRowItem) -> GameDownloadIndicator,
     modifier: Modifier = Modifier,
     takeoverProgress: () -> Float = { 0f }
@@ -228,11 +244,11 @@ internal fun HomeColumnsStrip(
         val slotsShown = if (state.wraps) {
             val half = slots / 2 + 1
             (state.position - half..state.position + half).map { k ->
-                ColumnSlot(k, k.mod(size), k - animatedPosition, k - state.position, abs(k - state.position) > slots / 2)
+                ColumnSlot(k, k.mod(size), { k - animatedPosition }, k - state.position, abs(k - state.position) > slots / 2)
             }
         } else {
             state.columns.indices.map { i ->
-                ColumnSlot(i, i, i - animatedFocus, i - state.focusIndex, sliver = false)
+                ColumnSlot(i, i, { i - animatedFocus }, i - state.focusIndex, sliver = false)
             }
         }
         slotsShown.forEach { slot ->
@@ -248,10 +264,10 @@ internal fun HomeColumnsStrip(
                     showStepControls = showStepControls,
                     showInfoBand = showInfoBand,
                     sliver = slot.sliver,
-                    width = geometry.widthAt(slot.offset).dp,
-                    settledWidth = geometry.widthAt(if (isFocused) 0f else 1f).dp,
+                    offset = slot.offset,
+                    geometry = geometry,
                     height = columnHeight,
-                    heroFrame = HomeHeroFrame(heroSpec, geometry.widthProgressAt(slot.offset)),
+                    heroSpec = heroSpec,
                     friendsFor = friendsFor,
                     onTap = { onColumnTap(slot.fromFocus) },
                     onLongPress = { if (isFocused) onColumnLongPress() else onColumnTap(slot.fromFocus) },
@@ -262,7 +278,7 @@ internal fun HomeColumnsStrip(
                     downloadIndicatorFor = downloadIndicatorFor,
                     modifier = Modifier
                         .offset {
-                            IntOffset(with(density) { geometry.startOf(slot.offset).dp.roundToPx() }, 0)
+                            IntOffset(with(density) { geometry.startOf(slot.offset()).dp.roundToPx() }, 0)
                         }
                         .graphicsLayer {
                             translationX = pushDirection * takeoverProgress() *
@@ -277,7 +293,7 @@ internal fun HomeColumnsStrip(
 private data class ColumnSlot(
     val key: Int,
     val columnIndex: Int,
-    val offset: Float,
+    val offset: () -> Float,
     val fromFocus: Int,
     val sliver: Boolean
 )
@@ -292,21 +308,22 @@ private fun HomeColumnCard(
     showStepControls: Boolean,
     showInfoBand: Boolean,
     sliver: Boolean,
-    width: Dp,
-    settledWidth: Dp,
+    offset: () -> Float,
+    geometry: HomeColumnsGeometry,
     height: Dp,
-    heroFrame: HomeHeroFrame,
+    heroSpec: HeroFocusSpec,
     friendsFor: (HomeGameUi?) -> List<FriendActivity>,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onStep: (Int) -> Unit,
     onCoverLoadFailed: (Long, String) -> Unit,
     onCoverLoaded: (Long, Bitmap) -> Unit,
-    focusedBackground: @Composable BoxScope.(HomeRowItem, HomeHeroFrame) -> Unit,
+    focusedBackground: @Composable BoxScope.(HomeRowItem, HeroFocusSpec, () -> Float) -> Unit,
     downloadIndicatorFor: (HomeRowItem) -> GameDownloadIndicator,
     modifier: Modifier = Modifier
 ) {
     val item = column.items.getOrNull(itemIndex) ?: return
+    val widthProgress: () -> Float = { geometry.widthProgressAt(offset()) }
     val theme = LocalArgosyTheme.current
     val boxArtStyle = LocalBoxArtStyle.current
     val shape = RoundedCornerShape(Dimens.radiusPanel)
@@ -340,8 +357,14 @@ private fun HomeColumnCard(
     )
     Box(
         modifier = modifier
-            .width(width)
             .height(height)
+            .layout { measurable, constraints ->
+                val widthPx = geometry.widthAt(offset()).dp.roundToPx()
+                val placeable = measurable.measure(
+                    Constraints.fixed(widthPx, constraints.maxHeight)
+                )
+                layout(widthPx, placeable.height) { placeable.place(0, 0) }
+            }
             .argosyFocusIndicators(
                 focused = isFocused && showFocus,
                 indicators = ColumnsFocus,
@@ -360,10 +383,10 @@ private fun HomeColumnCard(
                 waveAmplitudePx = { it * ComponentDefaults.HomeColumns.waterAmplitudeRatio },
                 modifier = Modifier.matchParentSize()
             ) {
-                if (isFocused) focusedBackground(item, heroFrame) else HomeColumnHero(item, heroFrame)
+                if (isFocused) focusedBackground(item, heroSpec, widthProgress) else HomeColumnHero(item, heroSpec, widthProgress)
             }
         } else {
-            if (isFocused) focusedBackground(item, heroFrame) else HomeColumnHero(item, heroFrame)
+            if (isFocused) focusedBackground(item, heroSpec, widthProgress) else HomeColumnHero(item, heroSpec, widthProgress)
         }
         Box(Modifier.matchParentSize().drawBehind { drawRect(Color.Black, alpha = dim) })
         if (glassBorder) ColumnGlassBorder(item, accent)
@@ -403,7 +426,6 @@ private fun HomeColumnCard(
                 column = column,
                 accent = if (isFocused && showFocus) theme.focusAccent else Color.White,
                 secondary = secondary,
-                widthSlack = settledWidth - width,
                 modifier = Modifier.weight(1f)
             )
             val running = LocalRunningGames.current
@@ -420,7 +442,7 @@ private fun HomeColumnCard(
             column = column,
             item = item,
             shown = { footerShown },
-            coverWidth = width * ComponentDefaults.HomeColumns.coverWidthRatio,
+            coverWidth = { (geometry.widthAt(offset()) * ComponentDefaults.HomeColumns.coverWidthRatio).dp },
             showCover = !compactSide,
             secondary = secondary,
             friends = friendsFor((item as? HomeRowItem.Game)?.game),
@@ -449,13 +471,12 @@ private fun ColumnLabel(
     column: HomeColumnUi,
     accent: Color,
     secondary: Color,
-    widthSlack: Dp,
     modifier: Modifier = Modifier
 ) {
     Column(modifier) {
         val platform = column.label as? HomeColumnLabel.Platform
         if (platform != null) {
-            PlatformColumnTitle(label = platform, widthSlack = widthSlack)
+            PlatformColumnTitle(label = platform)
         } else {
             Text(
                 text = homeColumnTitle(column),
@@ -478,12 +499,11 @@ private fun ColumnLabel(
 }
 
 @Composable
-private fun PlatformColumnTitle(label: HomeColumnLabel.Platform, widthSlack: Dp) {
+private fun PlatformColumnTitle(label: HomeColumnLabel.Platform) {
     val style = MaterialTheme.typography.titleSmall
     val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
     BoxWithConstraints {
-        val settledPx = with(density) { (maxWidth + widthSlack).coerceAtLeast(0.dp).roundToPx() }
+        val settledPx = with(LocalDensity.current) { maxWidth.roundToPx() }
         val bounded = constraints.hasBoundedWidth
         val name = remember(measurer, style, settledPx, label) {
             platformLabel(label.name, label.shortName) {
@@ -505,7 +525,7 @@ private fun ColumnFooter(
     column: HomeColumnUi,
     item: HomeRowItem,
     shown: () -> Float,
-    coverWidth: Dp,
+    coverWidth: () -> Dp,
     showCover: Boolean,
     secondary: Color,
     friends: List<FriendActivity>,
@@ -520,7 +540,13 @@ private fun ColumnFooter(
                 onCoverLoadFailed = onCoverLoadFailed,
                 onCoverLoaded = onCoverLoaded,
                 modifier = Modifier
-                    .width(coverWidth)
+                    .layout { measurable, constraints ->
+                        val widthPx = coverWidth().roundToPx()
+                        val placeable = measurable.measure(
+                            constraints.copy(minWidth = widthPx, maxWidth = widthPx)
+                        )
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    }
                     .graphicsLayer {
                         alpha = shown()
                         translationY = (1f - shown()) * size.height / 2f

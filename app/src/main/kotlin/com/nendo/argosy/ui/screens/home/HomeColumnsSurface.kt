@@ -71,8 +71,8 @@ internal fun HomeColumnsSurface(
     downloadIndicatorFor: (HomeRowItem) -> GameDownloadIndicator,
     modifier: Modifier = Modifier,
     takeoverProgress: () -> Float = { 0f },
-    focusedBackground: @Composable BoxScope.(HomeRowItem, HomeHeroFrame) -> Unit = { item, frame ->
-        HomeColumnHero(item, frame)
+    focusedBackground: @Composable BoxScope.(HomeRowItem, com.nendo.argosy.data.model.HeroFocusSpec, () -> Float) -> Unit = { item, spec, progress ->
+        HomeColumnHero(item, spec, progress)
     }
 ) {
     Box(modifier) {

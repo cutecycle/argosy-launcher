@@ -77,7 +77,8 @@ internal fun ColumnsLaunchTakeoverArt(
                 path = art.origin.artPath,
                 isScreenshot = art.origin.artIsScreenshot,
                 requestSizePx = art.origin.bounds.height.roundToInt(),
-                frame = HomeHeroFrame(art.heroSpec, FOCUSED_WIDTH_PROGRESS),
+                spec = art.heroSpec,
+                widthProgress = { FOCUSED_WIDTH_PROGRESS },
                 transition = Transition.Factory.NONE
             )
         }
