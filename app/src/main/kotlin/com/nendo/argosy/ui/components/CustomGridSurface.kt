@@ -116,7 +116,6 @@ fun CustomGridSurface(
                     .fillMaxWidth()
                     .weight(1f)
             )
-            CustomGridFooterBand()
         }
         return
     }
@@ -215,8 +214,13 @@ fun CustomGridSurface(
     }
 }
 
+/**
+ * The row under the grid. Collapses entirely when [content] is null, so a surface with nothing to
+ * put there does not reserve a band of empty height above the control hints.
+ */
 @Composable
-private fun CustomGridFooterBand(content: @Composable RowScope.() -> Unit = {}) {
+private fun CustomGridFooterBand(content: (@Composable RowScope.() -> Unit)? = null) {
+    if (content == null) return
     Box(
         modifier = Modifier
             .fillMaxWidth()
