@@ -610,12 +610,11 @@ fun HomeScreen(
         videoExpanded = isColumns && uiState.videoPreviewPhase.isExpanded,
         launch = launchTakeover
     )
-    var focusedColumnBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    var focusedHeroSpec by remember { mutableStateOf<com.nendo.argosy.data.model.HeroFocusSpec?>(null) }
+    val launchSnapshot = remember { HomeLaunchSnapshot() }
     OfferColumnsLaunchHero(
         enabled = isColumns && !uiState.videoPreviewPhase.isExpanded,
         item = uiState.columns.focusedItem,
-        columnBounds = focusedColumnBounds
+        columnBounds = launchSnapshot
     )
 
     val backgroundBlurDp = uiState.backgroundBlur.backgroundBlurDp
@@ -1130,12 +1129,12 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxSize(),
                             takeoverProgress = { columnsTakeover.push },
                             focusedBackground = { item, spec, progress ->
-                                SideEffect { focusedHeroSpec = spec }
+                                launchSnapshot.heroSpec = spec
                                 HomeColumnHero(item, spec, progress)
                                 Box(
                                     Modifier
                                         .matchParentSize()
-                                        .onGloballyPositioned { focusedColumnBounds = it.boundsInRoot() }
+                                        .onGloballyPositioned { launchSnapshot.bounds = it.boundsInRoot() }
                                 )
                             }
                         )
@@ -1597,7 +1596,7 @@ fun HomeScreen(
         if (isColumns && !previewBlocked) {
             HomeColumnsTakeover(
                 uiState = uiState,
-                columnBounds = { focusedColumnBounds },
+                columnBounds = { launchSnapshot.bounds },
                 progress = { columnsTakeover.box },
                 onReady = { videoId ->
                     viewModel.activateVideoPreview(
@@ -1624,7 +1623,7 @@ fun HomeScreen(
                 onCoverLoaded = viewModel::extractGradientForGame
             )
         }
-        ColumnsLaunchTakeoverArt(takeover = launchTakeover, heroSpec = focusedHeroSpec, progress = columnsTakeover)
+        ColumnsLaunchTakeoverArt(takeover = launchTakeover, heroSpec = launchSnapshot.heroSpec, progress = columnsTakeover)
 
         Box(
             modifier = Modifier

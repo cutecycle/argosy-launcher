@@ -28,23 +28,33 @@ import dagger.hilt.android.EntryPointAccessors
 import kotlin.math.roundToInt
 
 @Composable
-internal fun OfferColumnsLaunchHero(enabled: Boolean, item: HomeRowItem?, columnBounds: Rect?) {
+internal fun OfferColumnsLaunchHero(enabled: Boolean, item: HomeRowItem?, columnBounds: HomeLaunchSnapshot) {
     val context = LocalContext.current
     val origins = rememberLaunchHeroOrigins()
     val displayId = ContextCompat.getDisplayOrDefault(context).displayId
     val game = (item as? HomeRowItem.Game)?.game?.takeIf { enabled }
     val art = game?.let { rememberHomeBackgroundArt(it) }
-    val offer = if (game != null && art != null && columnBounds != null) {
-        LaunchHeroOrigin(game.id, displayId, columnBounds, art.path, art.isScreenshot)
-    } else {
-        null
-    }
-    LaunchedEffect(offer, displayId) {
-        if (offer != null) origins.offer(offer) else origins.withdraw(displayId)
+    LaunchedEffect(game?.id, art?.path, art?.isScreenshot, displayId) {
+        val bounds = columnBounds.bounds
+        if (game != null && art != null && bounds != null) {
+            origins.offer(LaunchHeroOrigin(game.id, displayId, bounds, art.path, art.isScreenshot))
+        } else {
+            origins.withdraw(displayId)
+        }
     }
     DisposableEffect(origins, displayId) {
         onDispose { origins.withdraw(displayId) }
     }
+}
+
+/**
+ * Where the focused column sits and how its art is framed, held as plain fields rather than
+ * snapshot state. The bounds move on every frame of a scroll, and reading them in composition
+ * recomposed the whole home screen for a value only the launch takeover uses.
+ */
+internal class HomeLaunchSnapshot {
+    var bounds: Rect? = null
+    var heroSpec: HeroFocusSpec? = null
 }
 
 @Composable
